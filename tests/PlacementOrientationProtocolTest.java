@@ -14,6 +14,17 @@ public class PlacementOrientationProtocolTest {
                     throw new AssertionError("Horizontal direction or properties changed: " + encoded);
             }
         }
+        for (int facing = 2; facing < 6; facing++) {
+            int encoded = PlacementOrientationProtocol.encode(facing, 0);
+            for (boolean top : new boolean[] {false, true}) {
+                int expected = encoded + (top ? 10 : 0);
+                if (PlacementOrientationProtocol.trapdoor(0, facing, top) != expected
+                        || PlacementOrientationProtocol.trapdoor(30, facing, top) != expected
+                        || PlacementOrientationProtocol.trapdoor(encoded, 5, top) != expected
+                        || PlacementOrientationProtocol.trapdoor(encoded + 30, 5, top) != expected)
+                    throw new AssertionError("Trapdoor half or Tweakeroo facing changed: " + expected);
+            }
+        }
         System.out.println("Placement orientation: six-way facing, horizontal facing and property checks passed");
     }
 }

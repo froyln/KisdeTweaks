@@ -24,6 +24,7 @@ public class ConfigScreen {
 
     private static final BaseConfigTab GENERIC = new BaseConfigTab(MOD_INFO, "generic", 160, getGenericConfigs(), ConfigScreen::create);
     private static final BaseConfigTab FIXES = new BaseConfigTab(MOD_INFO, "fixes", 200, Configs.Fixes.OPTIONS, ConfigScreen::create);
+    private static final BaseConfigTab OPTIMIZATIONS = new BaseConfigTab(MOD_INFO, "optimizations", 220, Configs.Optimizations.OPTIONS, ConfigScreen::create);
     private static final BaseConfigTab TWEAKS = new BaseConfigTab(MOD_INFO, "tweaks", 200, TweaksToggle.VALUES, ConfigScreen::create);
     private static final BaseConfigTab DISABLES = new BaseConfigTab(MOD_INFO, "disables", 200, DisableToggle.VALUES, ConfigScreen::create);
     private static final BaseConfigTab HOTKEYS =  new BaseConfigTab(MOD_INFO, "hotkeys", 160, getHotKeys(), ConfigScreen::create);
@@ -31,6 +32,7 @@ public class ConfigScreen {
     private static final ImmutableList<ConfigTab> CONFIG_TABS = ImmutableList.of(
             GENERIC,
             FIXES,
+            OPTIMIZATIONS,
             TWEAKS,
             DISABLES,
             HOTKEYS
@@ -39,6 +41,7 @@ public class ConfigScreen {
     private static final ImmutableList<ScreenTab> ALL_TABS = ImmutableList.of(
             GENERIC,
             FIXES,
+            OPTIMIZATIONS,
             TWEAKS,
             DISABLES,
             HOTKEYS
@@ -68,6 +71,7 @@ public class ConfigScreen {
         ArrayList<ConfigInfo> list = new ArrayList<>(Configs.Generic.OPTIONS);
         list.remove(Configs.Generic.SOUND_GAINS);
         list.add(Configs.Generic.SOUND_CONTROLLER_MENU);
+        list.add(Configs.Generic.INVENTORY_TOOLS_MENU);
         list.add(Configs.Generic.DURABILITY_HUD_POSITION);
 
         ConfigUtils.sortConfigsByDisplayName(list);

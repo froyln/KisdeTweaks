@@ -18,6 +18,28 @@ public class ChatCompletionTest {
         assert commands[19].equals(state.apply(true));
         assert state.request() == null;
 
+        state.update("/", 1, false);
+        assert !state.useHistory(true);
+        state.move(1);
+        assert state.selected() == 1;
+        state.move(-1);
+        assert state.selected() == 0;
+        state.move(-1);
+        assert state.selected() == 19;
+        assert state.firstVisible() == 16;
+        assert commands[19].equals(state.apply(false));
+
+        state.update("", 0, false);
+        assert state.suggestions().isEmpty();
+        assert state.useHistory(true);
+        state.update("/calc invalid", 13, true); // Vanilla recalled the last command.
+        assert state.useHistory(true); // Keep browsing even though the recalled text is nonempty.
+        assert !state.useHistory(false); // Typing, Tab, or moving the caret ends history browsing.
+        state.update("/calc i", 7, true);
+        assert !state.useHistory(true);
+        state.update("ordinary chat", 13, true);
+        assert !state.useHistory(true); // A nonempty draft must not be replaced by history.
+
         state.update("/command1", 9, false);
         assert state.suggestions().size() == 11; // Immediate prefix filtering, before a reply.
 

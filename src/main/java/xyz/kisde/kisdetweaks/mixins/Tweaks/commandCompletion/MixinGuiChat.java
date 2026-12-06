@@ -60,19 +60,24 @@ public abstract class MixinGuiChat {
     @Inject(method = "keyTyped(CI)V", at = @At("HEAD"), cancellable = true)
     private void handleSuggestionKeys(char typedChar, int keyCode, CallbackInfo ci) throws IOException {
         if (!Configs.Generic.COMMAND_COMPLETION_ENABLED.getBooleanValue()) return;
+        kisdetweaks$refresh();
+        boolean arrow = keyCode == Keyboard.KEY_UP || keyCode == Keyboard.KEY_DOWN;
+        if (kisdetweaks$completion.useHistory(arrow)) return;
+        if (arrow) {
+            if (inputField.getText().startsWith("/")) {
+                kisdetweaks$completion.move(keyCode == Keyboard.KEY_UP ? 1 : -1);
+            }
+            ci.cancel();
+            return;
+        }
         // Preserve vanilla player-name completion for ordinary chat.
         if (!inputField.getText().startsWith("/")) {
             if (keyCode == Keyboard.KEY_TAB && kisdetweaks$completion.pending()) ci.cancel();
             return;
         }
-        kisdetweaks$refresh();
         boolean shift = Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT);
         if (keyCode == Keyboard.KEY_TAB) {
             kisdetweaks$apply(shift);
-            ci.cancel();
-        } else if (shift && (keyCode == Keyboard.KEY_UP || keyCode == Keyboard.KEY_DOWN)
-                && !kisdetweaks$completion.suggestions().isEmpty()) {
-            kisdetweaks$completion.move(keyCode == Keyboard.KEY_UP ? 1 : -1);
             ci.cancel();
         }
     }

@@ -29,6 +29,13 @@ public abstract class MixinInputDispatcher {
     private void kisdetweaks$preferHotbarMouse(CallbackInfoReturnable<Boolean> cir) {
         Minecraft mc = Minecraft.getMinecraft();
         int button = Mouse.getEventButton();
+        if (mc.currentScreen instanceof xyz.kisde.kisdetweaks.gui.InventoryToolInput) {
+            int x=Mouse.getEventX()*mc.currentScreen.width/mc.displayWidth;
+            int y=mc.currentScreen.height-Mouse.getEventY()*mc.currentScreen.height/mc.displayHeight-1;
+            if (((xyz.kisde.kisdetweaks.gui.InventoryToolInput)mc.currentScreen).kisdetweaks$inventoryMouse(x,y,button,Mouse.getEventButtonState())) {
+                cir.setReturnValue(true); return;
+            }
+        }
         if (button >= 0 && Mouse.getEventButtonState() && kisdetweaks$inventoryKey(mc, button - 100)) {
             cir.setReturnValue(true);
         }

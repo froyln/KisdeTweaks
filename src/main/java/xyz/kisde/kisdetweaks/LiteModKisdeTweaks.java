@@ -24,6 +24,7 @@ import java.io.File;
 
 public class LiteModKisdeTweaks implements LiteMod, Configurable, Tickable, JoinGameListener, PostRenderListener {
     public static final Logger LOGGER = LogManager.getLogger(Reference.MOD_NAME);
+    private boolean wasInWorld;
 
     /**
      * Default constructor. All LiteMods must have a default constructor. In general you should do very little
@@ -96,11 +97,25 @@ public class LiteModKisdeTweaks implements LiteMod, Configurable, Tickable, Join
      */
     @Override
     public void onTick(Minecraft minecraft, float partialTicks, boolean inGame, boolean clock) {
+        if (minecraft.world == null) {
+            if (this.wasInWorld) {
+                this.wasInWorld = false;
+                DurabilityViewer.clear();
+                InventoryManager.cancel();
+                SchematicCompletePreviewCache.clear();
+                SchematicMotionPreview.clear();
+                SchematicBatchCache.clear();
+            }
+        } else {
+            this.wasInWorld = true;
+        }
+        if (inGame && clock) SchematicMixinCompatibility.reportInGame();
         AntiGhostBlock.autoClearGhostBlock(inGame, clock);
         RefreshInventory.autoRefreshInv(inGame, clock);
         AutoFish.autoReUseFishingRod(minecraft, inGame, clock);
         RandomUtils.cancelPlayerFall(minecraft, inGame, clock);
         DropPlayerInventory.autoDropInventory(inGame, clock);
+        if (clock) InventoryManager.tick();
         //RandomUtils.tryToSwap(inGame, clock);
     }
 

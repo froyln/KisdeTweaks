@@ -44,8 +44,43 @@ public class SuggestionMatchingTest {
             assert state.suggestions().size() == 2;
             assert "/give @p minecraft:stone".equals(state.apply(false));
             state.update("/give @p glow", 13, false);
-            assert state.request() == null;
+            assert state.suggestions().contains("minecraft:glowstone"); // Broad results remain immediate.
+            assert "/give @p glow".equals(state.request());
+            state.receive(new String[] {"minecraft:glowstone"}, false);
             assert "/give @p minecraft:glowstone".equals(state.apply(false));
+
+            state = new xyz.kisde.kisdetweaks.util.ChatCompletion();
+            state.configure(Mode.LOOSE, false, "", false);
+            String carpet = "/carpet ";
+            state.update(carpet, carpet.length(), false);
+            assert carpet.equals(state.request());
+            // Carpet deliberately omits rule names when its first argument is empty.
+            state.receive(new String[] {"setDefault", "removeDefault", "defaults", "use", "list"}, false);
+            carpet = "/carpet f";
+            state.update(carpet, carpet.length(), false);
+            assert carpet.equals(state.request());
+            state.receive(new String[] {"fillUpdates", "fastRedstoneDust"}, false);
+            assert state.suggestions().contains("fillUpdates");
+            carpet = "/carpet fa";
+            state.update(carpet, carpet.length(), false);
+            assert state.suggestions().contains("fastRedstoneDust");
+            assert carpet.equals(state.request());
+            state.receive(new String[] {"fastRedstoneDust"}, false);
+            assert "/carpet fastRedstoneDust".equals(state.apply(false));
+            carpet = "/carpet fillUpdates ";
+            state.update(carpet, carpet.length(), false);
+            assert carpet.equals(state.request());
+            state.receive(new String[] {"true", "false"}, false);
+            assert "/carpet fillUpdates false".equals(state.apply(false));
+            carpet = "/carpet s";
+            state.update(carpet, carpet.length(), false);
+            assert state.suggestions().contains("setDefault");
+            assert carpet.equals(state.request());
+            state.receive(new String[] {"setDefault", "shulkerSpawningInEndCities"}, false);
+            assert state.suggestions().contains("setDefault");
+            assert state.suggestions().contains("shulkerSpawningInEndCities");
+            assert java.util.Collections.frequency(state.suggestions(), "setDefault") == 1;
+            assert state.request() == null;
         }
     }
 }

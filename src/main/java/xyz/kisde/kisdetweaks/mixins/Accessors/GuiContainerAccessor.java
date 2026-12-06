@@ -11,6 +11,8 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 public interface GuiContainerAccessor {
     @Invoker("checkHotbarKeys")
     boolean kisdetweaks$checkHotbarKeys(int keyCode);
+    @Invoker("getSlotAtPosition")
+    Slot kisdetweaks$getSlotAtPosition(int x, int y);
     @Accessor("hoveredSlot") Slot kisdetweaks$getHoveredSlot();
     @Accessor("inventorySlots") Container kisdetweaks$getInventorySlots();
 }

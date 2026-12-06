@@ -25,13 +25,13 @@ public final class ChatCompletion {
     private String input = "";
     private int cursor = -1;
     private String requested;
-    private String answered;
     private String cycleInput;
     private int cycleStart;
     private int cycleEnd;
     private int selected;
     private boolean applied;
     private boolean dirty;
+    private boolean browsingHistory;
 
     public void configure(SuggestionMatching.Mode matchingMode, boolean sensitive, String hidden, boolean nbtTags) {
         if (mode != matchingMode || caseSensitive != sensitive || !hiddenPrefix.equals(hidden) || nbtEnabled != nbtTags) {
@@ -69,8 +69,14 @@ public final class ChatCompletion {
 
     public String request() {
         if (cursor < 0 || !input.startsWith("/") || nbt != null || cycleInput != null
-                || requested != null || query().equals(answered)) return null;
-        requested = query();
+                || requested != null) return null;
+        String query = query();
+        if (cache.containsKey(query)) {
+            // Some server completers (including Carpet) hide candidates for an empty argument.
+            if (tokenStart() == 0 || token().isEmpty() || cache.containsKey(prefix())) return null;
+            query = prefix();
+        }
+        requested = query;
         return requested;
     }
 
@@ -92,23 +98,21 @@ public final class ChatCompletion {
 
     private void rebuild() {
         suggestions.clear();
-        answered = null;
+        if (!input.startsWith("/")) return;
         if (nbt != null) {
             suggestions.addAll(SuggestionMatching.filter(nbt.candidates.keySet(), nbt.token,
                     mode, caseSensitive, hiddenPrefix));
             return;
         }
-        String query = query();
-        List<String> cached = cache.get(query);
-        if (cached != null) {
-            suggestions.addAll(cached);
-            answered = query;
-        } else {
-            // Show cached matches while requesting authoritative results for a new prefix.
-            int start = tokenStart();
-            for (int end = prefix().length() - 1; end >= start; end--) {
-                cached = cache.get(prefix().substring(0, end));
-                if (cached != null) { suggestions.addAll(cached); break; }
+        List<String> broad = cache.get(query());
+        if (broad != null) suggestions.addAll(broad);
+        // Keep typed-prefix matches visible while the next server response is pending.
+        int start = tokenStart();
+        for (int end = prefix().length(); end >= start; end--) {
+            List<String> cached = cache.get(prefix().substring(0, end));
+            if (cached != null) {
+                for (String value : cached) add(value);
+                break;
             }
         }
         addLocal();
@@ -146,6 +150,15 @@ public final class ChatCompletion {
         cursor = cycleStart + value.length();
         if (nbt != null && value.equals("\"\"")) cursor--;
         return input;
+    }
+
+    public boolean useHistory(boolean arrowKey) {
+        if (!arrowKey) {
+            browsingHistory = false;
+            return false;
+        }
+        if (input.isEmpty()) browsingHistory = true;
+        return browsingHistory;
     }
 
     public void select(int index) { selected = index; applied = false; }

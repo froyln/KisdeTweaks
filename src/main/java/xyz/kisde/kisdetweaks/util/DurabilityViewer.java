@@ -26,9 +26,20 @@ public final class DurabilityViewer {
 
     private DurabilityViewer() { }
 
+    public static void clear() {
+        lastWorld = null;
+        for (int i = 0; i < LAST_STACKS.length; i++) LAST_STACKS[i] = ItemStack.EMPTY;
+        warningStack = ItemStack.EMPTY;
+        warningTime = 0L;
+    }
+
     public static void render() {
         Minecraft mc = Minecraft.getMinecraft();
-        if (!TweaksToggle.DURABILITY_VIEWER.getBooleanValue() || mc.player == null || mc.world == null || mc.currentScreen != null) return;
+        if (mc.world == null) {
+            if (lastWorld != null) clear();
+            return;
+        }
+        if (!TweaksToggle.DURABILITY_VIEWER.getBooleanValue() || mc.player == null || mc.currentScreen != null) return;
         if (lastWorld != mc.world) {
             lastWorld = mc.world;
             for (int i = 0; i < LAST_STACKS.length; i++) LAST_STACKS[i] = ItemStack.EMPTY;

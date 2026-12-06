@@ -99,7 +99,7 @@ litemod {
         //requiredAPIs = [ 'someapi' ]
         //tweakClass = 'name.of.tweaker.here'
         dependsOn = ['malilib']
-        mixinConfigs = [ 'mixins.' + config.mod_id + '.json' ]
+        mixinConfigs = [ 'mixins.' + config.mod_id + '.json', 'mixins.' + config.mod_id + '.optimizations.json' ]
     }
 }
 

@@ -35,6 +35,18 @@ public class Configs {
 
     //Generic and misc options goes here
     public static class Generic {
+        public static final BooleanConfig INVENTORY_BOTH_SIDES = new BooleanConfig("inventoryButtonsBothSides", false);
+        public static final BooleanConfig INVENTORY_INCLUDE_HOTBAR = new BooleanConfig("inventoryIncludeHotbar", false);
+        public static final BooleanConfig INVENTORY_MOVE_ALL = new BooleanConfig("inventoryMoveAll", false);
+        public static final IntegerConfig INVENTORY_CLICK_DELAY = new IntegerConfig("inventoryClickDelay", 0, 0, 10);
+        public static final OptionListConfig<InventorySortOrder> INVENTORY_SORT_ORDER = new OptionListConfig<>("inventorySortOrder", InventorySortOrder.CREATIVE, InventorySortOrder.VALUES);
+        public static final BooleanConfig INVENTORY_TOOLBAR = new BooleanConfig("inventoryToolbar", true);
+        public static final BooleanConfig INVENTORY_TOOL_REPLACE = new BooleanConfig("inventoryToolReplace", false);
+        public static final IntegerConfig INVENTORY_TOOL_THRESHOLD = new IntegerConfig("inventoryToolThreshold", 10, 1, 1500);
+        public static final GenericButtonConfig INVENTORY_TOOLS_MENU = new GenericButtonConfig("inventoryToolsMenu", "Open", button -> {
+            xyz.kisde.kisdetweaks.gui.InventoryToolsScreen.open(); return true;
+        }, "kisdetweaks.config.comment.inventorytoolsmenu");
+
         public static final BooleanConfig DURABILITY_SHOW_EMPTY = new BooleanConfig("durabilityShowEmpty", true);
         public static final IntegerConfig DURABILITY_HUD_X_OFFSET = new IntegerConfig("durabilityHudXOffset", 12, 0, 4096);
         public static final IntegerConfig DURABILITY_HUD_Y_OFFSET = new IntegerConfig("durabilityHudYOffset", 0, 0, 4096);
@@ -98,6 +110,7 @@ public class Configs {
         public static final BlackWhiteListConfig<Item> ITEM_DROP_LIST = new BlackWhiteListConfig<>("itemDropList", BlackWhiteList.itemNames((UsageRestriction.ListType.WHITELIST),ImmutableList.of(), ImmutableList.of("minecraft:stone")));
 
         public static final ImmutableList<ConfigOption<?>> OPTIONS = ImmutableList.of(
+                INVENTORY_TOOLBAR, INVENTORY_BOTH_SIDES, INVENTORY_INCLUDE_HOTBAR, INVENTORY_MOVE_ALL, INVENTORY_CLICK_DELAY, INVENTORY_SORT_ORDER, INVENTORY_TOOL_REPLACE, INVENTORY_TOOL_THRESHOLD,
                 DURABILITY_SHOW_EMPTY,
                 DURABILITY_HUD_X_OFFSET,
                 DURABILITY_HUD_Y_OFFSET,
@@ -174,6 +187,15 @@ public class Configs {
         }
     }
 
+    public static class InventorySortOrder extends BaseOptionListConfigValue {
+        public static final InventorySortOrder CREATIVE = new InventorySortOrder("creative");
+        public static final InventorySortOrder NAME = new InventorySortOrder("name");
+        public static final InventorySortOrder IDENTIFIER = new InventorySortOrder("identifier");
+        public static final InventorySortOrder RAW_ID = new InventorySortOrder("raw_id");
+        public static final ImmutableList<InventorySortOrder> VALUES = ImmutableList.of(CREATIVE, NAME, IDENTIFIER, RAW_ID);
+        private InventorySortOrder(String name) { super(name, "kisdetweaks.label.inventory.sort." + name); }
+    }
+
     public static class DurabilityHudCorner extends BaseOptionListConfigValue {
         public static final DurabilityHudCorner TOP_LEFT = new DurabilityHudCorner("top_left");
         public static final DurabilityHudCorner TOP_RIGHT = new DurabilityHudCorner("top_right");
@@ -194,11 +216,64 @@ public class Configs {
 
     public static class Fixes {
         public static final BooleanConfig MALILIB_MENU_HOTKEY_FIX = new BooleanConfig("malilibMenuHotkeyFix", true);
+        public static final BooleanConfig MALILIB_HOTKEY_RECOVERY = new BooleanConfig("malilibHotkeyRecovery", true);
         public static final BooleanConfig INVENTORY_OFFHAND_SWAP_FIX = new BooleanConfig("inventoryOffhandSwapFix", true);
+        public static final BooleanConfig ITEM_SCROLLER_CRAFTING_FIX = new BooleanConfig("itemScrollerCraftingFix", false);
+        public static final BooleanConfig TWEAKEROO_COMPARATOR_PLACEMENT_FIX = new BooleanConfig("tweakerooComparatorPlacementFix", false);
         public static final BooleanConfig FAST_OBSERVER_PLACEMENT_FIX = new BooleanConfig("fastObserverPlacementFix", false);
         public static final BooleanConfig HOTBAR_HOTKEYS_FIX = new BooleanConfig("hotbarHotkeysFix", true);
         public static final BooleanConfig OPTIFINE_REDSTONE_COLORS = new BooleanConfig("optifineRedstoneColors", true);
-        public static final ImmutableList<ConfigOption<?>> OPTIONS = ImmutableList.of(MALILIB_MENU_HOTKEY_FIX, INVENTORY_OFFHAND_SWAP_FIX, HOTBAR_HOTKEYS_FIX, OPTIFINE_REDSTONE_COLORS, FAST_OBSERVER_PLACEMENT_FIX);
+        public static final ImmutableList<ConfigOption<?>> OPTIONS = ImmutableList.of(MALILIB_MENU_HOTKEY_FIX, MALILIB_HOTKEY_RECOVERY, INVENTORY_OFFHAND_SWAP_FIX, HOTBAR_HOTKEYS_FIX, OPTIFINE_REDSTONE_COLORS, FAST_OBSERVER_PLACEMENT_FIX,
+                ITEM_SCROLLER_CRAFTING_FIX, TWEAKEROO_COMPARATOR_PLACEMENT_FIX);
+    }
+
+    public static class Optimizations {
+        public static final BooleanConfig ENABLED = new BooleanConfig("litematicaOptimizationsEnabled", true);
+        public static final BooleanConfig LITEMATICA_QUEUED_NEAR_REBUILDS =
+                new BooleanConfig("litematicaQueuedNearRebuilds", true);
+        public static final BooleanConfig LITEMATICA_SKIP_EMPTY_SECTIONS =
+                new BooleanConfig("litematicaSkipEmptySections", true);
+        public static final IntegerConfig LITEMATICA_BUILD_THREADS =
+                new IntegerConfig("litematicaBuildThreads", 0, -1, 32);
+        public static final BooleanConfig LITEMATICA_ADAPTIVE_PLACEMENT_BUDGET =
+                new BooleanConfig("litematicaAdaptivePlacementBudget", true);
+        public static final IntegerConfig LITEMATICA_CATCH_UP_BUDGET =
+                new IntegerConfig("litematicaCatchUpBudget", 8, 0, 45);
+        public static final BooleanConfig LITEMATICA_REDUCE_DISTANT_OUTLINES =
+                new BooleanConfig("litematicaReduceDistantOutlines", true);
+        public static final BooleanConfig LITEMATICA_BATCH_DRAWING =
+                new BooleanConfig("litematicaBatchDrawing", true);
+        public static final BooleanConfig LITEMATICA_SMOOTH_MOVING =
+                new BooleanConfig("litematicaSmoothMoving", true);
+        public static final BooleanConfig LITEMATICA_COMPLETE_MOVING_COPY =
+                new BooleanConfig("litematicaCompleteMovingCopy", true);
+        public static final IntegerConfig LITEMATICA_MOVE_DELAY =
+                new IntegerConfig("litematicaMoveDelay", 250, 0, 2000);
+        public static final BooleanConfig LITEMATICA_COMPACT_STORAGE =
+                new BooleanConfig("litematicaCompactStorage", true);
+        public static final BooleanConfig LITEMATICA_LOAD_MEMORY_LIMIT =
+                new BooleanConfig("litematicaLoadMemoryLimit", false);
+        public static final BooleanConfig LITEMATICA_RENDER_STATS =
+                new BooleanConfig("litematicaRenderStats", true);
+        public static final ImmutableList<ConfigOption<?>> OPTIONS = ImmutableList.of(ENABLED,
+                LITEMATICA_QUEUED_NEAR_REBUILDS, LITEMATICA_SKIP_EMPTY_SECTIONS, LITEMATICA_BUILD_THREADS,
+                LITEMATICA_ADAPTIVE_PLACEMENT_BUDGET, LITEMATICA_CATCH_UP_BUDGET,
+                LITEMATICA_REDUCE_DISTANT_OUTLINES, LITEMATICA_BATCH_DRAWING, LITEMATICA_SMOOTH_MOVING,
+                LITEMATICA_COMPLETE_MOVING_COPY, LITEMATICA_MOVE_DELAY,
+                LITEMATICA_COMPACT_STORAGE,
+                LITEMATICA_LOAD_MEMORY_LIMIT, LITEMATICA_RENDER_STATS);
+
+        public static boolean isEnabled(BooleanConfig option) {
+            return ENABLED.getBooleanValue() && option.getBooleanValue();
+        }
+
+        public static boolean wantsBackgroundRebuilds() {
+            return isEnabled(LITEMATICA_QUEUED_NEAR_REBUILDS) || isEnabled(LITEMATICA_SMOOTH_MOVING);
+        }
+
+        public static int buildThreads() {
+            return ENABLED.getBooleanValue() ? LITEMATICA_BUILD_THREADS.getIntegerValue() : 0;
+        }
     }
 
     public static final int CURRENT_VERSION = 1;
@@ -206,6 +281,7 @@ public class Configs {
     public static final List<ConfigOptionCategory> CATEGORIES = ImmutableList.of(
             BaseConfigOptionCategory.normal(Reference.MOD_INFO, "Generic", Generic.OPTIONS),
             BaseConfigOptionCategory.normal(Reference.MOD_INFO, "Fixes", Fixes.OPTIONS),
+            BaseConfigOptionCategory.normal(Reference.MOD_INFO, "Optimizations", Optimizations.OPTIONS),
             BaseConfigOptionCategory.normal(Reference.MOD_INFO, "Tweaks", TweaksToggle.TOGGLE_CONFIGS),
             BaseConfigOptionCategory.normal(Reference.MOD_INFO, "TweakHotkeys", TweaksToggle.TOGGLE_HOTKEYS),
             BaseConfigOptionCategory.normal(Reference.MOD_INFO, "Disables", DisableToggle.TOGGLE_CONFIGS),

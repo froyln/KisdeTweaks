@@ -6,6 +6,23 @@ import xyz.kisde.kisdetweaks.util.autoInventoryProcess.DropPlayerInventory;
 
 public class Callbacks {
     public static void init() {
+        Hotkeys.SORT_INVENTORY_COLUMNS.createCallbackForAction(Actions.SORT_INVENTORY_COLUMNS);
+        Hotkeys.SORT_INVENTORY_ROWS.createCallbackForAction(Actions.SORT_INVENTORY_ROWS);
+        Hotkeys.SORT_CONTAINER_COLUMNS.createCallbackForAction(Actions.SORT_CONTAINER_COLUMNS);
+        Hotkeys.SORT_CONTAINER_ROWS.createCallbackForAction(Actions.SORT_CONTAINER_ROWS);
+        Hotkeys.TAKE_ALL.createCallbackForAction(Actions.TAKE_ALL);
+        Hotkeys.TAKE_MATCHING.createCallbackForAction(Actions.TAKE_MATCHING);
+        Hotkeys.INVENTORY_SORT_ORDER_NEXT.createCallbackForAction(Actions.INVENTORY_SORT_ORDER_NEXT);
+        Hotkeys.INVENTORY_SORT_ORDER_PREVIOUS.createCallbackForAction(Actions.INVENTORY_SORT_ORDER_PREVIOUS);
+        Hotkeys.CANCEL_INVENTORY_OPERATION.createCallbackForAction(Actions.CANCEL_INVENTORY_OPERATION);
+
+        Hotkeys.INVENTORY_TOOLS.createCallbackForAction(Actions.INVENTORY_TOOLS);
+        Hotkeys.SORT_INVENTORY.createCallbackForAction(Actions.SORT_INVENTORY);
+        Hotkeys.SORT_CONTAINER.createCallbackForAction(Actions.SORT_CONTAINER);
+        Hotkeys.DEPOSIT_ALL.createCallbackForAction(Actions.DEPOSIT_ALL);
+        Hotkeys.DEPOSIT_MATCHING.createCallbackForAction(Actions.DEPOSIT_MATCHING);
+        Hotkeys.LOCK_INVENTORY_SLOT.createCallbackForAction(Actions.LOCK_INVENTORY_SLOT);
+
         Configs.Fixes.OPTIFINE_REDSTONE_COLORS.setValueChangeCallback((newValue, oldValue) -> {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
             if (mc.renderGlobal != null) mc.renderGlobal.loadRenderers();
