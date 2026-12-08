@@ -7,6 +7,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import org.lwjgl.input.Mouse;
 import xyz.kisde.kisdetweaks.config.Configs;
+import xyz.kisde.kisdetweaks.util.SoundGains;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -38,7 +39,7 @@ public class SoundControllerScreen extends GuiScreen {
             int left = width - 160, right = width - 35;
             drawString(fontRenderer, fontRenderer.trimStringToWidth(id.toString(), left - 18), 12, y + 4, 0xFFFFFF);
             drawRect(left, y + 4, right, y + 14, 0xFF404040);
-            int volume = (int) (getGain(id) * 100);
+            int volume = (int) (SoundGains.get(Configs.Generic.SOUND_GAINS.getValue(), id.toString()) * 100);
             drawRect(left, y + 4, left + (right - left) * volume / 100, y + 14, 0xFF55AA55);
             drawString(fontRenderer, volume + "%", right + 5, y + 4, 0xFFFFFF);
         }
@@ -85,19 +86,8 @@ public class SoundControllerScreen extends GuiScreen {
         return count;
     }
 
-    private float getGain(ResourceLocation id) {
-        String prefix = id + "=";
-        for (String entry : Configs.Generic.SOUND_GAINS.getValue()) {
-            if (entry.startsWith(prefix)) try { return Float.parseFloat(entry.substring(prefix.length())); } catch (NumberFormatException ignored) { return 1F; }
-        }
-        return 1F;
-    }
-
     private void setGain(ResourceLocation id, float gain) {
-        String prefix = id + "=";
-        List<String> entries = new ArrayList<>();
-        for (String entry : Configs.Generic.SOUND_GAINS.getValue()) if (!entry.startsWith(prefix)) entries.add(entry);
-        if (gain < 0.999F) entries.add(prefix + String.format(java.util.Locale.ROOT, "%.2f", gain));
-        Configs.Generic.SOUND_GAINS.setValue(ImmutableList.copyOf(entries));
+        Configs.Generic.SOUND_GAINS.setValue(ImmutableList.copyOf(
+                SoundGains.replace(Configs.Generic.SOUND_GAINS.getValue(), id.toString(), gain)));
     }
 }
