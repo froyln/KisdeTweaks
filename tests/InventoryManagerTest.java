@@ -32,8 +32,10 @@ public class InventoryManagerTest {
         @Override public void sendMessage(ITextComponent message) { System.out.println(message.getUnformattedText()); }
     }
     static class Controller extends PlayerControllerMP {
+        int clicks;
         Controller() { super(mc,null); }
         @Override public ItemStack windowClick(int window,int slot,int button,ClickType type,EntityPlayer p) {
+            clicks++;
             return p.openContainer.slotClick(slot,button,type,p);
         }
     }
@@ -93,6 +95,10 @@ public class InventoryManagerTest {
         InventoryBasic chest=new InventoryBasic("Test",false,27);
         chest.setInventorySlotContents(0,new ItemStack(Items.APPLE,1));
         player.openContainer=new ContainerChest(player.inventory,chest,player);
+        Controller controller = (Controller) mc.playerController;
+        int clicksBeforeDrop = controller.clicks;
+        xyz.kisde.kisdetweaks.util.autoInventoryProcess.DropPlayerInventory.dropInventory();
+        check(controller.clicks == clicksBeforeDrop,"player drop clicked a foreign container");
         before=totals(); run(InventoryManager.Operation.DEPOSIT_MATCHING);
         check(totals().equals(before),"matching transfer changed totals");
         check(player.inventory.getStackInSlot(0).getCount()==17,"transfer moved locked item");

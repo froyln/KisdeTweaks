@@ -21,7 +21,8 @@ public class DropPlayerInventory {
         Minecraft mc = Minecraft.getMinecraft();
         EntityPlayerSP playerSP = mc.player;
 
-        if (mc.currentScreen instanceof GuiContainer) {
+        if (playerSP == null || mc.playerController == null || mc.currentScreen instanceof GuiContainer
+                || playerSP.openContainer != playerSP.inventoryContainer) {
             return;
         }
 
@@ -30,13 +31,13 @@ public class DropPlayerInventory {
         //hot bar part, but why its id is 36~45?
         for (int i = 0; i < 9; i++) {
             if (itemDropList.isAllowed(invList.get(i).getItem()) && !invList.get(i).isEmpty()) {
-                mc.playerController.windowClick(0, i + 36, 1, ClickType.THROW, playerSP);
+                mc.playerController.windowClick(playerSP.inventoryContainer.windowId, i + 36, 1, ClickType.THROW, playerSP);
             }
         }
         //backpack part
         for (int i = 9; i < invList.size(); i++) {
             if (itemDropList.isAllowed(invList.get(i).getItem()) && !invList.get(i).isEmpty()) {
-                mc.playerController.windowClick(0, i, 1, ClickType.THROW, playerSP);
+                mc.playerController.windowClick(playerSP.inventoryContainer.windowId, i, 1, ClickType.THROW, playerSP);
             }
         }
     }
