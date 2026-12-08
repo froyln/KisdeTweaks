@@ -21,10 +21,8 @@ public abstract class MouseHelperMixin {
     @Inject(method = "mouseXYChange", at = @At("HEAD"), cancellable = true)
     private void onMouseXYChange(CallbackInfo ci) {
         if (TweaksToggle.RAW_INPUT.getBooleanValue() && RawInput.mouse != null) {
-            this.deltaX = RawInput.dx;
-            RawInput.dx = 0;
-            this.deltaY = -RawInput.dy;
-            RawInput.dy = 0;
+            this.deltaX = RawInput.dx.getAndSet(0);
+            this.deltaY = -RawInput.dy.getAndSet(0);
             ci.cancel();
         }
     }
@@ -34,9 +32,9 @@ public abstract class MouseHelperMixin {
         if (TweaksToggle.RAW_INPUT.getBooleanValue() && RawInput.mouse != null) {
             Mouse.setGrabbed(true);
             this.deltaX = 0;
-            RawInput.dx = 0;
+            RawInput.dx.set(0);
             this.deltaY = 0;
-            RawInput.dy = 0;
+            RawInput.dy.set(0);
             ci.cancel();
         }
     }

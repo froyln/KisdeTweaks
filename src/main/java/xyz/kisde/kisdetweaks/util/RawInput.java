@@ -9,14 +9,15 @@ import xyz.kisde.kisdetweaks.LiteModKisdeTweaks;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class RawInput {
     public static Minecraft minecraft = Minecraft.getMinecraft();
     private static Thread discoveryThread;
     public static volatile Mouse mouse;
     public static int pollingInterval = 1;
-    public static int dx = 0;
-    public static int dy = 0;
+    public static final AtomicInteger dx = new AtomicInteger();
+    public static final AtomicInteger dy = new AtomicInteger();
 
 
     public static void init() {
@@ -28,8 +29,8 @@ public class RawInput {
             while (true) {
                 if (mouse != null && minecraft.currentScreen == null) {
                     mouse.poll();
-                    dx += (int) mouse.getX().getPollData();
-                    dy += (int) mouse.getY().getPollData();
+                    dx.addAndGet((int) mouse.getX().getPollData());
+                    dy.addAndGet((int) mouse.getY().getPollData());
                 } else if (mouse != null) {
                     mouse.poll();
                 }
