@@ -24,6 +24,7 @@ import xyz.kisde.kisdetweaks.mixins.Accessors.GuiContainerAccessor;
 import xyz.kisde.kisdetweaks.util.InventoryManager;
 import xyz.kisde.kisdetweaks.util.InventoryProfiles;
 import java.util.Arrays;
+import java.util.BitSet;
 import org.lwjgl.input.Mouse;
 import java.util.List;
 
@@ -36,7 +37,7 @@ public abstract class MixinInventoryTools extends GuiScreen implements xyz.kisde
     @Shadow public Container inventorySlots;
     @Unique private boolean kisdetweaks$lockDrag;
     @Unique private boolean kisdetweaks$lockValue;
-    @Unique private boolean kisdetweaks$consumeRelease;
+    @Unique private final BitSet kisdetweaks$consumedButtons = new BitSet();
 
     @Unique private boolean kisdetweaks$showTools() {
         return Configs.Generic.INVENTORY_TOOLBAR.getBooleanValue()
@@ -73,12 +74,13 @@ public abstract class MixinInventoryTools extends GuiScreen implements xyz.kisde
 
     @Inject(method="mouseClicked",at=@At("HEAD"),cancellable=true)
     private void kisdetweaks$clickButtons(int mouseX,int mouseY,int mouseButton,CallbackInfo ci) {
-        kisdetweaks$consumeRelease=false;
+        kisdetweaks$consumedButtons.clear(mouseButton);
+        if (mouseButton == 0) kisdetweaks$lockDrag = false;
         if (!kisdetweaks$showTools()) return;
         for (GuiButton button:kisdetweaks$buttons()) {
             if (!InventoryToolbar.contains(button,mouseX,mouseY)) continue;
             ci.cancel();
-            kisdetweaks$consumeRelease=true;
+            kisdetweaks$consumedButtons.set(mouseButton);
             if (mouseButton!=0 || InventoryManager.busy()) return;
             if (!mc.player.inventory.getItemStack().isEmpty()) {
                 InventoryManager.message("Put the carried item down before using inventory buttons"); return;
@@ -101,7 +103,7 @@ public abstract class MixinInventoryTools extends GuiScreen implements xyz.kisde
                 && mc.player.inventory.getItemStack().isEmpty()) {
             Slot slot=((GuiContainerAccessor)(Object)this).kisdetweaks$getSlotAtPosition(mouseX,mouseY);
             if (slot!=null && slot.inventory==mc.player.inventory) {
-                kisdetweaks$consumeRelease=true;
+                kisdetweaks$consumedButtons.set(mouseButton);
                 kisdetweaks$lockDrag=true;
                 kisdetweaks$lockValue=!InventoryProfiles.locked(InventoryManager.playerIndex(slot));
                 InventoryProfiles.setLocked(InventoryManager.playerIndex(slot),kisdetweaks$lockValue);
@@ -117,7 +119,7 @@ public abstract class MixinInventoryTools extends GuiScreen implements xyz.kisde
         if (button>=0) {
             if (pressed) kisdetweaks$clickButtons(x,y,button,ci);
             else kisdetweaks$releaseButton(x,y,button,ci);
-        } else if (kisdetweaks$consumeRelease) kisdetweaks$dragButton(x,y,0,0,ci);
+        } else if (kisdetweaks$consumedButtons.get(0)) kisdetweaks$dragButton(x,y,0,0,ci);
         return ci.isCancelled();
     }
 
@@ -139,12 +141,16 @@ public abstract class MixinInventoryTools extends GuiScreen implements xyz.kisde
     // A consumed button press must also consume release, or vanilla can drop the cursor stack outside the GUI.
     @Inject(method="mouseReleased",at=@At("HEAD"),cancellable=true)
     private void kisdetweaks$releaseButton(int x,int y,int button,CallbackInfo ci) {
-        if (kisdetweaks$consumeRelease) { kisdetweaks$consumeRelease=false; kisdetweaks$lockDrag=false; ci.cancel(); }
+        if (kisdetweaks$consumedButtons.get(button)) {
+            kisdetweaks$consumedButtons.clear(button);
+            if (button == 0) kisdetweaks$lockDrag = false;
+            ci.cancel();
+        }
     }
 
     @Inject(method="mouseClickMove",at=@At("HEAD"),cancellable=true)
     private void kisdetweaks$dragButton(int x,int y,int button,long elapsed,CallbackInfo ci) {
-        if (kisdetweaks$consumeRelease) {
+        if (kisdetweaks$consumedButtons.get(button)) {
             ci.cancel();
             if (kisdetweaks$lockDrag) {
                 Slot slot=((GuiContainerAccessor)(Object)this).kisdetweaks$getSlotAtPosition(x,y);

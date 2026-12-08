@@ -46,8 +46,11 @@ public class InventoryManagerTest {
         public Container kisdetweaks$getInventorySlots() { return player.inventoryContainer; }
     }
     static void callback(Object screen,String name,CallbackInfo ci,int x,int y) throws Exception {
+        callback(screen,name,ci,x,y,0);
+    }
+    static void callback(Object screen,String name,CallbackInfo ci,int x,int y,int button) throws Exception {
         java.lang.reflect.Method method=MixinInventoryTools.class.getDeclaredMethod(name,int.class,int.class,int.class,CallbackInfo.class);
-        method.setAccessible(true); method.invoke(screen,x,y,0,ci);
+        method.setAccessible(true); method.invoke(screen,x,y,button,ci);
     }
     static void set(Object object,Class<?> type,String name,Object value) throws Exception {
         Field field=type.getDeclaredField(name); field.setAccessible(true); field.set(object,value);
@@ -172,12 +175,16 @@ public class InventoryManagerTest {
         set(screen,MixinInventoryTools.class,"guiLeft",72);set(screen,MixinInventoryTools.class,"guiTop",37);
         set(screen,MixinInventoryTools.class,"xSize",176);set(screen,MixinInventoryTools.class,"ySize",166);
         set(screen,MixinInventoryTools.class,"inventorySlots",player.inventoryContainer);
+        set(screen,MixinInventoryTools.class,"kisdetweaks$consumedButtons",new BitSet());
         GuiButton sortButton=InventoryToolbar.layout(72,37,176,166,320,240,false,false).get(0);
         player.inventory.setItemStack(new ItemStack(Items.APPLE,5));
         CallbackInfo press=new CallbackInfo("mouseClicked",true);
         callback(screen,"kisdetweaks$clickButtons",press,sortButton.x+1,sortButton.y+1);
         check(press.isCancelled(),"toolbar press reached vanilla with carried items");
         check(player.inventory.getItemStack().getCount()==5,"toolbar changed cursor stack");
+        CallbackInfo unrelatedRelease=new CallbackInfo("mouseReleased",true);
+        callback(screen,"kisdetweaks$releaseButton",unrelatedRelease,100,100,1);
+        check(!unrelatedRelease.isCancelled(),"toolbar swallowed a different button's release");
         CallbackInfo release=new CallbackInfo("mouseReleased",true);
         callback(screen,"kisdetweaks$releaseButton",release,sortButton.x+1,sortButton.y+1);
         check(release.isCancelled(),"toolbar release could drop cursor items");
