@@ -11,7 +11,6 @@ import java.util.List;
 public class InventoryToolsScreen extends GuiScreen {
     private final GuiScreen parent;
     private GuiTextField name;
-    private int selection;
     private int top;
     public InventoryToolsScreen(GuiScreen parent) { this.parent=parent; }
     public static void open() {
@@ -45,7 +44,13 @@ public class InventoryToolsScreen extends GuiScreen {
         else if (button.id==5) { mc.displayGuiScreen(parent); InventoryManager.start(InventoryManager.Operation.APPLY_PROFILE,name.getText()); }
         else if (button.id==6 || button.id==7) {
             List<String> names=InventoryProfiles.names();
-            if(!names.isEmpty()) { selection=Math.floorMod(selection+(button.id==6?-1:1),names.size()); name.setText(names.get(selection)); }
+            if (!names.isEmpty()) {
+                int direction = button.id == 6 ? -1 : 1;
+                int current = names.indexOf(name.getText());
+                int next = current >= 0 ? Math.floorMod(current + direction, names.size())
+                        : direction < 0 ? names.size() - 1 : 0;
+                name.setText(names.get(next));
+            }
         } else if (button.id==8) { if (InventoryProfiles.delete(name.getText())) name.setText(""); }
         else if (button.id==9) InventoryManager.cancel();
         else mc.displayGuiScreen(parent);
