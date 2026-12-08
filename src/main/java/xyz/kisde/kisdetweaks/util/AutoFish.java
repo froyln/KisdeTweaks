@@ -4,55 +4,47 @@ import fi.dy.masa.malilib.overlay.message.MessageUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.item.ItemFishingRod;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
 
 public class AutoFish {
+    private static EntityPlayerSP pendingPlayer;
+    private static EnumHand pendingHand;
+    private static int recastTicks;
+
     public static void retractFishingRod() {
         Minecraft mc = Minecraft.getMinecraft();
-        EntityPlayerSP playerSP = mc.player;
+        EntityPlayerSP player = mc.player;
+        if (player == null || player.fishEntity == null || mc.playerController == null) return;
 
-        ItemStack stack = playerSP.getHeldItemMainhand();
-        ItemStack stack1 = playerSP.getHeldItemOffhand();
+        EnumHand hand = player.getHeldItemMainhand().getItem() instanceof ItemFishingRod
+                ? EnumHand.MAIN_HAND : EnumHand.OFF_HAND;
+        if (!(player.getHeldItem(hand).getItem() instanceof ItemFishingRod)) return;
 
-        if (stack.isEmpty() && stack1.isEmpty() || (!(stack.getItem() instanceof ItemFishingRod) && !(stack1.getItem() instanceof ItemFishingRod))) {
-            return;
-        }
-
-        EnumActionResult result = mc.playerController.processRightClick(playerSP, playerSP.world, stack.getItem() instanceof ItemFishingRod ? EnumHand.MAIN_HAND : EnumHand.OFF_HAND);
-        if (result == EnumActionResult.SUCCESS) {
-            tickCounter = 0;
+        if (mc.playerController.processRightClick(player, player.world, hand) == EnumActionResult.SUCCESS) {
+            pendingPlayer = player;
+            pendingHand = hand;
+            recastTicks = 20;
             MessageUtils.printCustomActionbarMessage("kisdetweaks.message.catch_fish");
         }
     }
 
-    private static int tickCounter;
     public static void autoReUseFishingRod(Minecraft minecraft, boolean inGame, boolean clock) {
-        EntityPlayerSP playerSP = minecraft.player;
+        if (pendingPlayer == null) return;
 
-        if (playerSP == null) {
+        EntityPlayerSP player = minecraft.player;
+        if (!TweaksToggle.AUTO_FISH.getBooleanValue() || player != pendingPlayer
+                || minecraft.playerController == null
+                || !(player.getHeldItem(pendingHand).getItem() instanceof ItemFishingRod)) {
+            pendingPlayer = null;
             return;
         }
 
-        if (!TweaksToggle.AUTO_FISH.getBooleanValue() && !(playerSP.getHeldItemMainhand().getItem() instanceof ItemFishingRod)) {
-            return;
-        }
-
-        if (inGame && clock) {
-            if (tickCounter < 20) {
-                tickCounter ++;
-            }
-
-            if (tickCounter == 20) {
-                EnumActionResult result = minecraft.playerController.processRightClick(playerSP, playerSP.world, playerSP.getHeldItemMainhand().getItem() instanceof ItemFishingRod ? EnumHand.MAIN_HAND : EnumHand.OFF_HAND);
-                if (result == EnumActionResult.FAIL) {
-                    tickCounter = 0;
-                } else if (result == EnumActionResult.SUCCESS) {
-                    tickCounter = 114514;
-                }
-            }
+        if (!inGame || !clock || --recastTicks > 0) return;
+        pendingPlayer = null;
+        if (player.fishEntity == null) {
+            minecraft.playerController.processRightClick(player, player.world, pendingHand);
         }
     }
 }
