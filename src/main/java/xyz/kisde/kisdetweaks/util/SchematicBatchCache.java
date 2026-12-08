@@ -76,7 +76,7 @@ public final class SchematicBatchCache {
         canBuild = false;
         try {
             VertexBuffer batch = SchematicVertexBatch.mergeValidated(sources, anchor, bytes);
-            layerCache.put(anchor, new Entry(batch, sources, revisions));
+            if (batch != null) layerCache.put(anchor, new Entry(batch, sources, revisions));
             return batch;
         } catch (RuntimeException e) {
             failed = true;
