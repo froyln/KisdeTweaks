@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.PriorityBlockingQueue;
+import net.minecraft.client.renderer.chunk.RenderChunk;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,6 +12,7 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
@@ -18,6 +20,8 @@ import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import xyz.kisde.kisdetweaks.config.Configs;
+import xyz.kisde.kisdetweaks.util.DeferredSchematicRebuilds;
+import xyz.kisde.kisdetweaks.util.SchematicBuildRecovery;
 import xyz.kisde.kisdetweaks.util.SchematicBuildStats;
 import xyz.kisde.kisdetweaks.util.SchematicWorkerLifecycle;
 
@@ -89,7 +93,11 @@ public abstract class MixinLitematicaRenderDispatcher implements SchematicWorker
     }
 
     @Inject(method = "updateChunkLater", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
-    private void kisdetweaks$boundRebuildBacklog(CallbackInfoReturnable<Boolean> cir) {
+    private void kisdetweaks$boundRebuildBacklog(@Coerce RenderChunk chunk, CallbackInfoReturnable<Boolean> cir) {
+        if (!kisdetweaks$draining && SchematicBuildRecovery.requiresClientRetry(chunk)) {
+            cir.setReturnValue(DeferredSchematicRebuilds.buildImmediately(this, chunk));
+            return;
+        }
         int workers = Configs.Optimizations.buildThreads();
         boolean bounded = workers > 0 || workers == 0
                 && (Configs.Optimizations.isEnabled(Configs.Optimizations.LITEMATICA_QUEUED_NEAR_REBUILDS)
