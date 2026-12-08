@@ -59,8 +59,13 @@ public final class HotbarStore {
         }
         NonNullList<ItemStack> row = NonNullList.withSize(9, ItemStack.EMPTY);
         for (int i = 0; i < 9; i++) row.set(i, Minecraft.getMinecraft().player.inventory.getStackInSlot(i).copy());
-        if (index == ROWS.size()) ROWS.add(row); else ROWS.set(index, row);
-        write();
+        if (index == ROWS.size()) {
+            ROWS.add(row);
+            if (!write()) ROWS.remove(index);
+        } else {
+            NonNullList<ItemStack> previous = ROWS.set(index, row);
+            if (!write()) ROWS.set(index, previous);
+        }
     }
 
     public static void loadToPlayer(int index) {
@@ -78,11 +83,11 @@ public final class HotbarStore {
     public static void delete(int index) {
         load();
         if (failed) return;
-        ROWS.remove(index);
-        write();
+        NonNullList<ItemStack> previous = ROWS.remove(index);
+        if (!write()) ROWS.add(index, previous);
     }
 
-    private static void write() {
+    private static boolean write() {
         try {
             NBTTagList rows = new NBTTagList();
             for (NonNullList<ItemStack> row : ROWS) {
@@ -106,8 +111,10 @@ public final class HotbarStore {
             } catch (AtomicMoveNotSupportedException e) {
                 Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
+            return true;
         } catch (Exception e) {
-            System.err.println("KisdeTweaks could not save hotbars: " + e.getMessage());
+            InventoryManager.message("Could not save hotbars: " + e.getMessage());
+            return false;
         }
     }
 }
