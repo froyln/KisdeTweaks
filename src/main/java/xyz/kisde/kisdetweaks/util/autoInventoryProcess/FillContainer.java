@@ -42,22 +42,22 @@ public class FillContainer {
                 }
             }
 
-            if (bestSlot !=null && !playerSP.inventory.mainInventory.isEmpty()) {
-                int success = 1;
+            if (bestSlot != null) {
+                int moved = 0;
                 for (int i = packetIn.getSlotCount(); i < packetIn.getSlotCount() + 36; i++) {
                     Slot slot = container.getSlot(i);
                     if (slot != bestSlot && InventoryUtils.areStacksEqual(slot.getStack(), bestSlot.getStack())) {
-                        mc.playerController.windowClick(winID, slot.slotNumber, 0, ClickType.QUICK_MOVE, playerSP);
-                        success++;
+                        moved += moveStack(mc, playerSP, winID, slot);
                     }
                 }
                 //move best slot last
-                mc.playerController.windowClick(winID, bestSlot.slotNumber, 0, ClickType.QUICK_MOVE, playerSP);
-
-                playerSP.closeScreen();
-                RefreshInventory.silentRefreshInv();
-                MessageUtils.printCustomActionbarMessage("kisdetweaks.message.fill_container", packetIn.getGuiId(), success);
-                return true;
+                moved += moveStack(mc, playerSP, winID, bestSlot);
+                if (moved > 0) {
+                    playerSP.closeScreen();
+                    RefreshInventory.silentRefreshInv();
+                    MessageUtils.printCustomActionbarMessage("kisdetweaks.message.fill_container", packetIn.getGuiId(), moved);
+                    return true;
+                }
             }
             playerSP.closeScreen();
             MessageUtils.printCustomActionbarMessage("kisdetweaks.message.fill_container_failed");
@@ -65,6 +65,12 @@ public class FillContainer {
         }
 
         return false;
+    }
+
+    private static int moveStack(Minecraft mc, EntityPlayerSP player, int windowId, Slot slot) {
+        int before = slot.getStack().getCount();
+        mc.playerController.windowClick(windowId, slot.slotNumber, 0, ClickType.QUICK_MOVE, player);
+        return before - slot.getStack().getCount();
     }
 
 }
