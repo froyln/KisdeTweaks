@@ -15,7 +15,7 @@ public abstract class GuiNewChatMixin {
     )
     private static float maxChatHeight(float constant) {
         if (Configs.Generic.MAX_CHAT_HEIGHT.isModified()){
-            constant = Configs.Generic.MAX_CHAT_HEIGHT.getIntegerValue();
+            constant = Configs.Generic.MAX_CHAT_HEIGHT.getIntegerValue() - 20;
         }
         return constant;
     }
@@ -27,7 +27,7 @@ public abstract class GuiNewChatMixin {
     )
     private static float maxChatWidth(float constant) {
         if (Configs.Generic.MAX_CHAT_WIDTH.isModified()){
-            constant = Configs.Generic.MAX_CHAT_WIDTH.getIntegerValue();
+            constant = Configs.Generic.MAX_CHAT_WIDTH.getIntegerValue() - 40;
         }
         return constant;
     }
