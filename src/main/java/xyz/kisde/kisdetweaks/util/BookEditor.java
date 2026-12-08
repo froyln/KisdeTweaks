@@ -76,13 +76,14 @@ public final class BookEditor {
         while (start < text.length()) {
             int end = start;
             int space = -1;
-            while (end < text.length() && text.charAt(end) != '\n'
-                    && width.applyAsInt(text.substring(start, end + 1)) <= 116) {
+            while (end < text.length() && text.charAt(end) != '\n') {
+                int next = text.offsetByCodePoints(end, 1);
+                if (width.applyAsInt(text.substring(start, next)) > 116) break;
                 if (text.charAt(end) == ' ') space = end;
-                end++;
+                end = next;
             }
             if (end < text.length() && text.charAt(end) != '\n' && space > start) end = space;
-            if (end == start && text.charAt(end) != '\n') end++;
+            if (end == start && text.charAt(end) != '\n') end = text.offsetByCodePoints(end, 1);
             result.add(new Line(start, end));
             start = end;
             if (start < text.length() && (text.charAt(start) == ' ' || text.charAt(start) == '\n')) start++;

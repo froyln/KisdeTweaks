@@ -38,6 +38,11 @@ public class BookEditorTest {
         assert e.lines(String::length).size() == 2;
         e.reset("abcdefghijklmnopqrstuvwxyz");
         assert e.lines(s -> s.length() * 6).size() == 2;
+        e.reset("A\uD83D\uDE00B");
+        java.util.List<BookEditor.Line> wrapped = e.lines(s -> s.length() * 58);
+        assert wrapped.get(0).end == 1;
+        assert wrapped.get(1).start == 1 && wrapped.get(1).end == 3;
+        assert e.atX(wrapped.get(1), 116, s -> s.length() * 58) == 3;
         System.out.println("BookEditor checks passed");
     }
 }
