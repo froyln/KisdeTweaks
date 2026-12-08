@@ -1,5 +1,6 @@
 package xyz.kisde.kisdetweaks.util;
 
+import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.List;
@@ -41,6 +42,8 @@ public final class SchematicVertexBatch {
 
     static VertexBuffer mergeValidated(List<Source> sources, BlockPos anchor, int total) {
         ByteBuffer merged = BufferUtils.createByteBuffer(total);
+        // Java 8 declares these cursor setters on Buffer.
+        Buffer cursor = merged;
         int binding = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
         VertexBuffer output = null;
         boolean complete = false;
@@ -48,16 +51,16 @@ public final class SchematicVertexBatch {
             for (Source source : sources) {
                 VertexBufferAccessor access = (VertexBufferAccessor) source.buffer;
                 int bytes = access.kisdetweaks$getVertexCount() * STRIDE;
-                int start = merged.position();
+                int start = cursor.position();
                 GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, access.kisdetweaks$getBufferId());
                 if (GL15.glGetBufferParameteri(GL15.GL_ARRAY_BUFFER, GL15.GL_BUFFER_SIZE) < bytes) return null;
-                merged.limit(start + bytes);
+                cursor.limit(start + bytes);
                 GL15.glGetBufferSubData(GL15.GL_ARRAY_BUFFER, 0, merged);
                 translate(merged, start, start + bytes, source.origin, anchor);
-                merged.position(start + bytes);
+                cursor.position(start + bytes);
             }
 
-            merged.flip();
+            cursor.flip();
             output = new VertexBuffer(DefaultVertexFormats.BLOCK);
             VertexBufferAccessor access = (VertexBufferAccessor) output;
             if (access.kisdetweaks$getBufferId() <= 0) return null;
