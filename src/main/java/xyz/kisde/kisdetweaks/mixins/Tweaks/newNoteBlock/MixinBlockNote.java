@@ -1,6 +1,7 @@
 package xyz.kisde.kisdetweaks.mixins.Tweaks.newNoteBlock;
 
 import net.minecraft.block.*;
+import org.objectweb.asm.Opcodes;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyBool;
@@ -27,9 +28,9 @@ import xyz.kisde.kisdetweaks.config.TweaksToggle;
 public abstract class MixinBlockNote {
     @Inject(
             method = "onBlockActivated",
-            at = @At(
-                    "HEAD"
-            )
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/tileentity/TileEntityNote;changePitch()V",
+                    shift = At.Shift.AFTER)
     )
     private void onRightClicked(World worldIn, BlockPos pos, IBlockState state, EntityPlayer playerIn, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ, CallbackInfoReturnable<Boolean> cir) {
         if (!worldIn.isRemote && TweaksToggle.NEW_NOTE_BLOCK.getBooleanValue()) {
@@ -63,12 +64,11 @@ public abstract class MixinBlockNote {
             at = @At(
                     value = "FIELD",
                     target = "Lnet/minecraft/tileentity/TileEntityNote;previousRedstoneState:Z",
-                    shift = At.Shift.BY,
-                    by = 3,
-                    ordinal = 0
+                    opcode = Opcodes.PUTFIELD,
+                    shift = At.Shift.AFTER
             )
     )
-    private void test(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos, CallbackInfo ci) {
+    private void notifyPowerChange(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos, CallbackInfo ci) {
         if (!worldIn.isRemote && TweaksToggle.NEW_NOTE_BLOCK.getBooleanValue()) {
             worldIn.notifyNeighborsRespectDebug(pos, state.getBlock(), true);
         }
