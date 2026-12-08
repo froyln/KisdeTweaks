@@ -6,14 +6,17 @@ import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.inventory.ClickType;
 import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import xyz.kisde.kisdetweaks.config.Configs;
 import xyz.kisde.kisdetweaks.mixins.Accessors.GuiContainerAccessor;
+import xyz.kisde.kisdetweaks.util.InventoryManager;
 
 // Run before MaLiLib dispatches conflicting inventory hotkeys to other mods.
 @Mixin(value = InputDispatcherImpl.class, remap = false)
@@ -59,11 +62,39 @@ public abstract class MixinInputDispatcher {
                 || (!offhand.getStack().isEmpty()
                     && offhand.getStack().getCount() > source.getItemStackLimit(offhand.getStack()))) return false;
         int window = mc.player.inventoryContainer.windowId;
+        ItemStack sourceStack = source.getStack();
+        ItemStack offhandStack = offhand.getStack();
+        if (!sourceStack.isEmpty() && ItemStack.areItemsEqual(sourceStack, offhandStack)
+                && ItemStack.areItemStackTagsEqual(sourceStack, offhandStack)) {
+            return sourceStack.getCount() == offhandStack.getCount()
+                    || kisdetweaks$swapMatchingStacks(mc, source, offhand, window);
+        }
         mc.playerController.windowClick(window, source.slotNumber, 0, ClickType.PICKUP, mc.player);
         mc.playerController.windowClick(window, 45, 0, ClickType.PICKUP, mc.player);
         if (!mc.player.inventory.getItemStack().isEmpty()) {
             mc.playerController.windowClick(window, source.slotNumber, 0, ClickType.PICKUP, mc.player);
         }
         return true;
+    }
+
+    @Unique
+    private static boolean kisdetweaks$swapMatchingStacks(Minecraft mc, Slot source, Slot offhand, int window) {
+        int playerIndex = InventoryManager.playerIndex(source);
+        if (playerIndex >= 0 && playerIndex < 9) {
+            mc.playerController.windowClick(window, offhand.slotNumber, playerIndex, ClickType.SWAP, mc.player);
+            return true;
+        }
+
+        // Pickup clicks merge matching stacks. Use a hotbar slot temporarily and restore it on the last click.
+        for (int hotbar = 0; hotbar < 9; hotbar++) {
+            ItemStack staged = mc.player.inventory.getStackInSlot(hotbar);
+            if (!staged.isEmpty() && (!source.isItemValid(staged)
+                    || staged.getCount() > source.getItemStackLimit(staged))) continue;
+            mc.playerController.windowClick(window, source.slotNumber, hotbar, ClickType.SWAP, mc.player);
+            mc.playerController.windowClick(window, offhand.slotNumber, hotbar, ClickType.SWAP, mc.player);
+            mc.playerController.windowClick(window, source.slotNumber, hotbar, ClickType.SWAP, mc.player);
+            return true;
+        }
+        return false;
     }
 }

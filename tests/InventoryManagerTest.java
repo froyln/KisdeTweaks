@@ -83,7 +83,19 @@ public class InventoryManagerTest {
         player.inventoryContainer=new ContainerPlayer(player.inventory,true,player);
         player.openContainer=player.inventoryContainer;
         mc.player=player; mc.world=(WorldClient)unsafe.allocateInstance(WorldClient.class); mc.playerController=new Controller();
+        java.lang.reflect.Method swapMatching = xyz.kisde.kisdetweaks.mixins.Fixes.MixinInputDispatcher.class
+                .getDeclaredMethod("kisdetweaks$swapMatchingStacks", Minecraft.class, Slot.class, Slot.class, int.class);
+        swapMatching.setAccessible(true);
         player.inventory.setInventorySlotContents(0,new ItemStack(Items.STICK,17));
+        player.inventory.setInventorySlotContents(9,new ItemStack(Items.APPLE,6));
+        player.inventory.setInventorySlotContents(40,new ItemStack(Items.APPLE,20));
+        check((Boolean) swapMatching.invoke(null,mc,player.inventoryContainer.getSlot(9),
+                player.inventoryContainer.getSlot(45),player.inventoryContainer.windowId),"offhand swap failed");
+        check(player.inventory.getStackInSlot(9).getCount()==20 && player.inventory.getStackInSlot(40).getCount()==6,
+                "offhand swap merged matching stacks");
+        check(player.inventory.getStackInSlot(0).getItem()==Items.STICK && player.inventory.getStackInSlot(0).getCount()==17
+                && player.inventory.getItemStack().isEmpty(),"offhand swap did not restore the hotbar or cursor");
+        player.inventory.setInventorySlotContents(40,ItemStack.EMPTY);
         player.inventory.setInventorySlotContents(9,new ItemStack(Items.APPLE,20));
         player.inventory.setInventorySlotContents(10,new ItemStack(Items.APPLE,50));
         ItemStack named=new ItemStack(Items.APPLE,3); named.setStackDisplayName("Keep my NBT");
