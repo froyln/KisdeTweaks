@@ -41,8 +41,8 @@ public final class DurabilityViewer {
         }
         if (!TweaksToggle.DURABILITY_VIEWER.getBooleanValue() || mc.player == null || mc.currentScreen != null) return;
         if (lastWorld != mc.world) {
+            clear();
             lastWorld = mc.world;
-            for (int i = 0; i < LAST_STACKS.length; i++) LAST_STACKS[i] = ItemStack.EMPTY;
         }
 
         List<ItemStack> items = new ArrayList<>();
@@ -50,18 +50,19 @@ public final class DurabilityViewer {
         items.add(mc.player.getHeldItemOffhand());
         items.addAll(mc.player.inventory.armorInventory);
         int warningIndex = 0;
-        boolean playWarning = false;
+        ItemStack damagedItem = ItemStack.EMPTY;
         for (ItemStack stack : items) {
-            if (!stack.isEmpty() && stack.isItemStackDamageable()) playWarning |= updateWarning(stack, warningIndex);
-            else LAST_STACKS[warningIndex] = ItemStack.EMPTY;
+            if (!stack.isEmpty() && stack.isItemStackDamageable()) {
+                if (updateWarning(stack, warningIndex) && damagedItem.isEmpty()) damagedItem = stack;
+            } else LAST_STACKS[warningIndex] = ItemStack.EMPTY;
             warningIndex++;
         }
         for (; warningIndex < LAST_STACKS.length; warningIndex++) LAST_STACKS[warningIndex] = ItemStack.EMPTY;
         String warningMode = Configs.Generic.DURABILITY_WARNING_MODE.getValue().getName();
-        if (playWarning) {
+        if (!damagedItem.isEmpty()) {
             if ("sound".equals(warningMode) || "both".equals(warningMode)) mc.player.playSound(SoundEvents.ENTITY_ITEM_BREAK, 1.0F, 1.0F);
             if ("visual".equals(warningMode) || "both".equals(warningMode)) {
-                warningStack = findWarningItem(items);
+                warningStack = damagedItem.copy();
                 warningTime = System.currentTimeMillis();
             }
         }
@@ -151,15 +152,6 @@ public final class DurabilityViewer {
         LAST_STACKS[slot] = stack.copy();
         LAST_REMAINING[slot] = remaining;
         return crossed;
-    }
-
-    private static ItemStack findWarningItem(List<ItemStack> items) {
-        for (ItemStack stack : items) {
-            if (!stack.isEmpty() && stack.isItemStackDamageable()
-                    && stack.getMaxDamage() - stack.getItemDamage() <= Configs.Generic.DURABILITY_WARNING_AMOUNT.getIntegerValue()
-                    && (stack.getMaxDamage() - stack.getItemDamage()) * 100 / stack.getMaxDamage() <= Configs.Generic.DURABILITY_WARNING_PERCENT.getIntegerValue()) return stack.copy();
-        }
-        return ItemStack.EMPTY;
     }
 
     private static void renderWarning(Minecraft mc, ScaledResolution resolution) {
