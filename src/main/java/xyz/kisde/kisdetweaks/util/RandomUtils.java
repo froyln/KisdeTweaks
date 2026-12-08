@@ -9,6 +9,7 @@ import net.minecraft.client.settings.GameSettings;
 import net.minecraft.network.play.client.CPacketPlayer;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
 import org.lwjgl.opengl.Display;
 import paulscode.sound.SoundSystemConfig;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
@@ -34,13 +35,15 @@ public class RandomUtils {
     public static void swapBlock() {
         EntityPlayerSP playerSP = mc.player;
 
-        if (playerSP.isCreative()) {
-            BlockPos pos = mc.objectMouseOver.getBlockPos();
+        RayTraceResult target = mc.objectMouseOver;
+        if (playerSP != null && playerSP.isCreative() && mc.world != null
+                && mc.playerController != null && target != null && target.typeOfHit == RayTraceResult.Type.BLOCK) {
+            BlockPos pos = target.getBlockPos();
 
             if (!(mc.world.getBlockState(pos).getBlock() instanceof BlockAir)) {
                 //mc.playerController.clickBlock(pos, mc.objectMouseOver.sideHit);
                 ((MinecraftAccessor) mc).invokeClickMouse();
-                mc.playerController.processRightClickBlock(playerSP, mc.world, pos, mc.objectMouseOver.sideHit, mc.objectMouseOver.hitVec, EnumHand.MAIN_HAND);
+                mc.playerController.processRightClickBlock(playerSP, mc.world, pos, target.sideHit, target.hitVec, EnumHand.MAIN_HAND);
             }
         }
     }
