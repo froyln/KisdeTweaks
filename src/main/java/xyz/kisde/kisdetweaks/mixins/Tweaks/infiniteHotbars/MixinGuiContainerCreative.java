@@ -24,6 +24,7 @@ import xyz.kisde.kisdetweaks.config.Configs;
 public abstract class MixinGuiContainerCreative {
     @Shadow @Final private static InventoryBasic basicInventory;
     @Shadow private float currentScroll;
+    @Shadow public abstract int getSelectedTabIndex();
     @Shadow private void setCurrentCreativeTab(CreativeTabs tab) { }
 
     @Inject(method = "setCurrentCreativeTab(Lnet/minecraft/creativetab/CreativeTabs;)V", at = @At("TAIL"))
@@ -44,7 +45,8 @@ public abstract class MixinGuiContainerCreative {
 
     @Inject(method = "handleMouseClick(Lnet/minecraft/inventory/Slot;IILnet/minecraft/inventory/ClickType;)V", at = @At("HEAD"), cancellable = true)
     private void kisdetweaks$handleSavedHotbarClick(Slot slot, int slotId, int mouseButton, ClickType type, CallbackInfo ci) {
-        if (!Configs.Generic.INFINITE_SAVED_HOTBARS_ENABLED.getBooleanValue()) return;
+        if (getSelectedTabIndex() != CreativeTabs.HOTBAR.getIndex()
+                || !Configs.Generic.INFINITE_SAVED_HOTBARS_ENABLED.getBooleanValue()) return;
         if (slot == null || slot.inventory != basicInventory || !GuiScreen.isCtrlKeyDown() && !(GuiScreen.isShiftKeyDown() && mouseButton == 1)) return;
         NonNullList<ItemStack> items = ((GuiContainerCreative.ContainerCreative) ((GuiContainerAccessor) this).kisdetweaks$getInventorySlots()).itemList;
         int maxShift = Math.max(0, (items.size() + 8) / 9 - 5);
