@@ -52,7 +52,12 @@ public final class InventoryManager {
     }
     public static boolean busy() { return active != null; }
     public static void cancel() { active = null; owner = null; expected = null; profile = null; sortedGoal=null; }
-    public static void rejected() { if (busy()) { cancel(); message("Inventory operation stopped: server rejected a click"); } }
+    public static void rejected(int windowId) {
+        if (busy() && active.windowId == windowId) {
+            cancel();
+            message("Inventory operation stopped: server rejected a click");
+        }
+    }
     public static void startFromHotkey(Operation op) {
         if (Minecraft.getMinecraft().currentScreen instanceof GuiContainer) start(op);
     }

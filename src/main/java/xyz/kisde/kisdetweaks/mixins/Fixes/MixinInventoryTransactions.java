@@ -1,6 +1,5 @@
 package xyz.kisde.kisdetweaks.mixins.Fixes;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.network.play.server.SPacketConfirmTransaction;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,8 +10,8 @@ import xyz.kisde.kisdetweaks.util.InventoryManager;
 
 @Mixin(NetHandlerPlayClient.class)
 public abstract class MixinInventoryTransactions {
-    @Inject(method="handleConfirmTransaction",at=@At("HEAD"))
+    @Inject(method="handleConfirmTransaction",at=@At("RETURN"))
     private void kisdetweaks$reject(SPacketConfirmTransaction packet, CallbackInfo ci) {
-        if(!packet.wasAccepted()) Minecraft.getMinecraft().addScheduledTask(InventoryManager::rejected);
+        if(!packet.wasAccepted()) InventoryManager.rejected(packet.getWindowId());
     }
 }

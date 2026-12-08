@@ -123,7 +123,10 @@ public class InventoryManagerTest {
         player.inventory.setInventorySlotContents(25,new ItemStack(Items.BREAD));
         InventoryManager.tick(); check(!InventoryManager.busy(),"external change did not cancel");
         InventoryManager.start(InventoryManager.Operation.SORT_INVENTORY);
-        InventoryManager.rejected(); check(!InventoryManager.busy(),"rejection did not cancel");
+        InventoryManager.rejected(player.openContainer.windowId + 1);
+        check(InventoryManager.busy(),"unrelated window rejection cancelled operation");
+        InventoryManager.rejected(player.openContainer.windowId);
+        check(!InventoryManager.busy(),"active window rejection did not cancel");
         // Locked tool sources must not be consumed, including an offhand replacement.
         player.inventory.setInventorySlotContents(40,new ItemStack(Items.IRON_PICKAXE,1,249));
         player.inventory.setInventorySlotContents(22,new ItemStack(Items.IRON_PICKAXE));
