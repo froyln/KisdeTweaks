@@ -141,7 +141,12 @@ public final class ChatCompletion {
         if (cycleInput == null) {
             cycleInput = input;
             cycleStart = nbt == null ? tokenStart() : nbt.start;
-            cycleEnd = nbt == null ? cursor : nbt.end;
+            if (nbt == null) {
+                int nextSpace = input.indexOf(' ', cursor);
+                cycleEnd = nextSpace >= 0 ? nextSpace : input.length();
+            } else {
+                cycleEnd = nbt.end;
+            }
         }
         if (applied || backwards) selected = Math.floorMod(selected + (backwards ? -1 : 1), suggestions.size());
         applied = true;

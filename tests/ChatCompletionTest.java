@@ -51,6 +51,10 @@ public class ChatCompletionTest {
         assert "/give player dirt suffix".equals(state.apply(false));
         assert state.cursor() == 17;
 
+        state.update("/give player diZZ suffix", 15, false);
+        assert "/give player diamond suffix".equals(state.apply(false));
+        assert "/give player dirt suffix".equals(state.apply(false));
+
         state.update("/a", 2, false);
         assert "/a".equals(state.request());
         state.update("/ab", 3, false);
