@@ -46,7 +46,7 @@ public class InventoryToolsScreen extends GuiScreen {
         else if (button.id==6 || button.id==7) {
             List<String> names=InventoryProfiles.names();
             if(!names.isEmpty()) { selection=Math.floorMod(selection+(button.id==6?-1:1),names.size()); name.setText(names.get(selection)); }
-        } else if (button.id==8) { InventoryProfiles.delete(name.getText()); name.setText(""); }
+        } else if (button.id==8) { if (InventoryProfiles.delete(name.getText())) name.setText(""); }
         else if (button.id==9) InventoryManager.cancel();
         else mc.displayGuiScreen(parent);
     }

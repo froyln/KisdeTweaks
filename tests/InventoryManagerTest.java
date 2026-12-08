@@ -269,6 +269,15 @@ public class InventoryManagerTest {
         check(saved.isFile(),"profile not persisted");
         net.minecraft.nbt.NBTTagCompound persisted=net.minecraft.nbt.CompressedStreamTools.read(saved);
         check(persisted.getTagList("Profiles",10).tagCount()==1,"saved profile missing");
+        java.nio.file.Path blockedTemp=Files.createDirectory(new java.io.File(saved.getPath()+".tmp").toPath());
+        InventoryProfiles.save("Failed save");
+        check(!InventoryProfiles.names().contains("Failed save"),"failed save left a profile in memory");
+        InventoryProfiles.save("Mining");
+        check(InventoryProfiles.get("Mining").get(1).getItem()==Items.DIAMOND_PICKAXE,"failed overwrite lost original gear");
+        check(!InventoryProfiles.delete("Mining") && InventoryProfiles.names().contains("Mining"),"failed delete removed a profile");
+        InventoryProfiles.setLocked(9,true);
+        check(!InventoryProfiles.locked(9),"failed lock changed slot state");
+        Files.delete(blockedTemp);
         InventoryProfiles.delete("Mining");
         check(InventoryProfiles.names().isEmpty(),"profile not deleted");
         check(new java.io.File(saved.getPath()+".bak").isFile(),"previous profiles not backed up");

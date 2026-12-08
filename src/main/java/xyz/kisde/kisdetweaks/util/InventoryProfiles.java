@@ -39,6 +39,8 @@ public final class InventoryProfiles {
                 PROFILES.put(name, gear);
             }
         } catch (Exception e) {
+            PROFILES.clear();
+            LOCKED.clear();
             failed = true;
             InventoryManager.message("Cannot read inventory profiles; original file preserved: " + e.getMessage());
         }
@@ -49,7 +51,10 @@ public final class InventoryProfiles {
         load();
         if (failed || index<0 || index>=41) return;
         boolean changed=locked?LOCKED.add(index):LOCKED.remove(index);
-        if (changed) write();
+        if (changed && !write()) {
+            if (locked) LOCKED.remove(index);
+            else LOCKED.add(index);
+        }
     }
     public static List<String> names() { load(); return failed ? new ArrayList<>() : new ArrayList<>(PROFILES.keySet()); }
     public static List<ItemStack> get(String name) {
@@ -69,10 +74,20 @@ public final class InventoryProfiles {
         if (!PROFILES.containsKey(name) && PROFILES.size() >= 64) { InventoryManager.message("Maximum 64 profiles"); return; }
         List<ItemStack> gear = new ArrayList<>();
         for (int slot : GEAR_SLOTS) gear.add(mc.player.inventoryContainer.getSlot(slot).getStack().copy());
-        PROFILES.put(name, gear);
+        List<ItemStack> previous = PROFILES.put(name, gear);
         if (write()) InventoryManager.message("Saved gear profile: " + name);
+        else if (previous == null) PROFILES.remove(name);
+        else PROFILES.put(name, previous);
     }
-    public static void delete(String name) { load(); if (!failed && PROFILES.remove(name) != null) write(); }
+    public static boolean delete(String name) {
+        load();
+        if (failed) return false;
+        List<ItemStack> previous = PROFILES.remove(name);
+        if (previous == null) return false;
+        if (write()) return true;
+        PROFILES.put(name, previous);
+        return false;
+    }
     private static boolean write() {
         if (failed) return false;
         try {
