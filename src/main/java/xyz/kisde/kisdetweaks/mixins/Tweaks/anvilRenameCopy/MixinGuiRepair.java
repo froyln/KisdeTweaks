@@ -35,7 +35,8 @@ public abstract class MixinGuiRepair extends GuiContainer {
         Slot slot = this.anvil.getSlot(0);
 
         if (TweaksToggle.ANVIL_RENAME_COPY.getBooleanValue() && slot != null && slot.getHasStack()){
-            instance.setText(ClipBoardHelper.getClipBoardString() != null ? ClipBoardHelper.getClipBoardString() : textIn);
+            String clipboard = ClipBoardHelper.getClipBoardString();
+            instance.setText(clipboard != null ? clipboard : textIn);
         } else {
             instance.setText(textIn);
         }
