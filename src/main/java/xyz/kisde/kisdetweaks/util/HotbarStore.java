@@ -15,6 +15,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 public final class HotbarStore {
+    private static final int MAX_ROWS = 10000;
     private static final List<NonNullList<ItemStack>> ROWS = Lists.newArrayList();
     private static boolean loaded;
     private static boolean failed;
@@ -32,7 +33,7 @@ public final class HotbarStore {
         if (!file.isFile()) return;
         try {
             NBTTagList rows = CompressedStreamTools.read(file).getTagList("Rows", 10);
-            if (rows.tagCount() > 10000) throw new IllegalStateException("saved hotbar file exceeds 10000 rows");
+            if (rows.tagCount() > MAX_ROWS) throw new IllegalStateException("saved hotbar file exceeds 10000 rows");
             for (int i = 0; i < rows.tagCount(); i++) {
                 NBTTagList items = rows.getCompoundTagAt(i).getTagList("Items", 10);
                 NonNullList<ItemStack> row = NonNullList.withSize(9, ItemStack.EMPTY);
@@ -52,6 +53,10 @@ public final class HotbarStore {
     public static void saveCurrent(int index) {
         load();
         if (failed) return;
+        if (index == ROWS.size() && ROWS.size() >= MAX_ROWS) {
+            InventoryManager.message("Maximum " + MAX_ROWS + " saved hotbars");
+            return;
+        }
         NonNullList<ItemStack> row = NonNullList.withSize(9, ItemStack.EMPTY);
         for (int i = 0; i < 9; i++) row.set(i, Minecraft.getMinecraft().player.inventory.getStackInSlot(i).copy());
         if (index == ROWS.size()) ROWS.add(row); else ROWS.set(index, row);
