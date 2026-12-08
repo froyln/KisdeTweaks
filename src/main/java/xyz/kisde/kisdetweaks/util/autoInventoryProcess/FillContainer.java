@@ -31,7 +31,8 @@ public class FillContainer {
                     continue;
                 }
 
-                long counter = playerSP.inventoryContainer.inventorySlots.stream().filter(slot1 -> InventoryUtils.areStacksEqual(slot.getStack(), slot1.getStack())).count();
+                long counter = container.inventorySlots.subList(packetIn.getSlotCount(), packetIn.getSlotCount() + 36)
+                        .stream().filter(source -> InventoryUtils.areStacksEqual(slot.getStack(), source.getStack())).count();
 
                 if (counter > minLimit) {
                     minLimit = counter;
