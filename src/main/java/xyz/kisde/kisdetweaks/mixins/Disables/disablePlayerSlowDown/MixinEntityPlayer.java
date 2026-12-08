@@ -1,5 +1,6 @@
 package xyz.kisde.kisdetweaks.mixins.Disables.disablePlayerSlowDown;
 
+import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
@@ -22,7 +23,7 @@ public abstract class MixinEntityPlayer extends Entity {
             cancellable = true
     )
     private void onSetInWeb(CallbackInfo ci) {
-        if (DisableToggle.DISABLE_SLOW_DOWN.getBooleanValue()) {
+        if ((Object) this instanceof EntityPlayerSP && DisableToggle.DISABLE_SLOW_DOWN.getBooleanValue()) {
             this.fallDistance = 0.0F;
             ci.cancel();
         }
