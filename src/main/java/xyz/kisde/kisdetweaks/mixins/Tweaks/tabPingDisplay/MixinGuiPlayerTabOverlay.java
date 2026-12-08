@@ -31,7 +31,7 @@ public abstract class MixinGuiPlayerTabOverlay {
             constant = @Constant(intValue = 13)
     )
     private int addWidth(int constant) {
-        return constant + EXTRA_WIDTH;
+        return TweaksToggle.TAB_PING_DISPLAY.getBooleanValue() ? constant + EXTRA_WIDTH : constant;
     }
 
     @Inject(
