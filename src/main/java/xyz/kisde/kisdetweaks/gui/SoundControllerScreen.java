@@ -54,8 +54,10 @@ public class SoundControllerScreen extends GuiScreen {
 
     @Override protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
         if (mouseY >= 25 && mouseY < 43) search.mouseClicked(mouseX, mouseY, mouseButton);
-        if (mouseButton == 0 && mouseY >= 50 && mouseY < height - 18) {
-            int target = (mouseY - 50 + scroll) / 18;
+        if (mouseButton == 0 && mouseY >= 46 && mouseY < height - 6) {
+            int target = Math.floorDiv(mouseY - 50 + scroll, 18);
+            int rowY = 50 + target * 18 - scroll;
+            if (rowY < 42 || rowY > height - 20 || mouseY < rowY + 4 || mouseY >= rowY + 14) return;
             int index = 0;
             for (ResourceLocation id : sounds) {
                 if (!matches(id)) continue;
