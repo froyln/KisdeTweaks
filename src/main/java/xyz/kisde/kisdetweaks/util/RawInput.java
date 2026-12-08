@@ -4,6 +4,7 @@ import net.java.games.input.Controller;
 import net.java.games.input.DirectAndRawInputEnvironmentPlugin;
 import net.java.games.input.Mouse;
 import net.minecraft.client.Minecraft;
+import org.lwjgl.LWJGLUtil;
 import xyz.kisde.kisdetweaks.LiteModKisdeTweaks;
 
 import java.util.ArrayList;
@@ -11,17 +12,15 @@ import java.util.List;
 
 public class RawInput {
     public static Minecraft minecraft = Minecraft.getMinecraft();
-    public static Controller[] controllers;
-    public static List<Controller> mouses = new ArrayList<>();
-
-    public static Mouse mouse;
+    private static Thread discoveryThread;
+    public static volatile Mouse mouse;
     public static int pollingInterval = 1;
     public static int dx = 0;
     public static int dy = 0;
 
 
     public static void init() {
-        startTickMouse();
+        if (LWJGLUtil.getPlatform() == LWJGLUtil.PLATFORM_WINDOWS) startTickMouse();
     }
 
     public static void startTickMouse() {
@@ -44,37 +43,38 @@ public class RawInput {
         });
 
         mouseTickThread.setName("mouseTickThread");
+        mouseTickThread.setDaemon(true);
         mouseTickThread.start();
     }
 
-    public static void getMouse() {
-        Thread getMouseThread = new Thread(() -> {
-            DirectAndRawInputEnvironmentPlugin directEnv = new DirectAndRawInputEnvironmentPlugin();
-            controllers = directEnv.getControllers();
-            mouse = null;
-            mouses.clear();
+    public static synchronized void getMouse() {
+        if (LWJGLUtil.getPlatform() != LWJGLUtil.PLATFORM_WINDOWS || mouse != null
+                || (discoveryThread != null && discoveryThread.isAlive())) return;
 
-            for (Controller c : controllers) {
-                if (c.getType() == Controller.Type.MOUSE) {
-                    mouses.add(c);
-                }
+        discoveryThread = new Thread(() -> {
+            DirectAndRawInputEnvironmentPlugin directEnv = new DirectAndRawInputEnvironmentPlugin();
+            List<Mouse> mice = new ArrayList<>();
+            for (Controller controller : directEnv.getControllers()) {
+                if (controller instanceof Mouse) mice.add((Mouse) controller);
             }
 
-            while (mouse == null) {
-                if (!mouses.isEmpty()) {
-                    for (Controller i : mouses) {
-                        i.poll();
-                        float mouseX = ((Mouse) i).getX().getPollData();
-
-                        if (mouseX > 0.1f || mouseX < -0.1f) {
-                            mouse = ((Mouse) i);
-                        }
+            while (!mice.isEmpty()) {
+                for (Mouse candidate : mice) {
+                    if (candidate.poll() && Math.abs(candidate.getX().getPollData()) > 0.1f) {
+                        mouse = candidate;
+                        return;
                     }
                 }
+                try {
+                    Thread.sleep(10);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
             }
-        });
-        getMouseThread.setName("getMouseThread");
-        getMouseThread.start();
+        }, "getMouseThread");
+        discoveryThread.setDaemon(true);
+        discoveryThread.start();
     }
 
     // todo: add Action to get mouse when mouse re-connected

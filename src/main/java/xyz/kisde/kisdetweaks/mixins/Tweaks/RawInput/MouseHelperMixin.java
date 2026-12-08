@@ -20,7 +20,7 @@ public abstract class MouseHelperMixin {
 
     @Inject(method = "mouseXYChange", at = @At("HEAD"), cancellable = true)
     private void onMouseXYChange(CallbackInfo ci) {
-        if (TweaksToggle.RAW_INPUT.getBooleanValue()) {
+        if (TweaksToggle.RAW_INPUT.getBooleanValue() && RawInput.mouse != null) {
             this.deltaX = RawInput.dx;
             RawInput.dx = 0;
             this.deltaY = -RawInput.dy;
@@ -31,7 +31,7 @@ public abstract class MouseHelperMixin {
 
     @Inject(method = "grabMouseCursor", at = @At("HEAD"), cancellable = true)
     private void rawGrabMouseCursor(CallbackInfo ci) {
-        if (TweaksToggle.RAW_INPUT.getBooleanValue()) {
+        if (TweaksToggle.RAW_INPUT.getBooleanValue() && RawInput.mouse != null) {
             Mouse.setGrabbed(true);
             this.deltaX = 0;
             RawInput.dx = 0;
