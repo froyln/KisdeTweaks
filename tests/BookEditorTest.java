@@ -18,6 +18,9 @@ public class BookEditorTest {
         assert e.selected().equals("t") && e.text.equals("one TWO\nthree");
         e.delete(1, false, s -> true);
         assert e.text.equals("one TWO\nhree");
+        e.move(2, false);
+        e.delete(-1, false, s -> false);
+        assert e.cursor == 2 && e.anchor == 2 && e.text.equals("one TWO\nhree");
         e.reset("A\uD83D\uDE00B");
         e.horizontal(-1, false, false);
         e.delete(-1, false, s -> true);

@@ -60,8 +60,13 @@ public final class BookEditor {
     }
 
     public void delete(int direction, boolean word, Predicate<String> allowed) {
+        int oldCursor = cursor;
+        int oldPreferredX = preferredX;
         if (cursor == anchor) horizontal(direction, true, word);
-        replace("", allowed);
+        if (!replace("", allowed)) {
+            cursor = oldCursor;
+            preferredX = oldPreferredX;
+        }
     }
 
     /** Start/end offsets preserve whitespace omitted at visual wrap boundaries. */
