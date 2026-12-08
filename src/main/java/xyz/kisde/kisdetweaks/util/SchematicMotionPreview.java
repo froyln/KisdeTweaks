@@ -270,9 +270,6 @@ public final class SchematicMotionPreview {
         completeMesh = false;
         worldWorkPending = null;
         placement = null;
-        sourceWorld = null;
-        range = null;
-        frustum = null;
         affectedColumns = null;
         destinationColumns = null;
     }

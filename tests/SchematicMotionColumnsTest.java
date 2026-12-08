@@ -18,7 +18,12 @@ public class SchematicMotionColumnsTest {
         BlockPos intermediate = new BlockPos(0, 64, 0);
         BlockPos destination = new BlockPos(16, 64, 0);
         SchematicPreviewRange range = new SchematicPreviewRange(null, 0, 0);
-        set("range", range);
+        SchematicMotionPreview.beginFrame(range);
+        SchematicMotionPreview.clear(); // Capture discards the old mesh before installing a new one.
+        assert SchematicMotionPreview.includesBlockEntity(first);
+        SchematicMotionPreview.resetRenderer();
+        assert !SchematicMotionPreview.includesBlockEntity(first);
+        SchematicMotionPreview.beginFrame(range);
         Optimizations.ENABLED.setBooleanValue(true);
         Optimizations.LITEMATICA_SMOOTH_MOVING.setBooleanValue(true);
         Optimizations.LITEMATICA_COMPLETE_MOVING_COPY.setBooleanValue(true);
