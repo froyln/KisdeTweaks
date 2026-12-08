@@ -17,6 +17,6 @@ public abstract class MixinEntityRenderer {
             )
     )
     private boolean fixSpectator(EntityPlayerSP player) {
-        return player.isSpectator() || (TweaksToggle.CREATIVE_NO_CLIP.getBooleanValue() && player.isCreative());
+        return player.isSpectator() || (TweaksToggle.CREATIVE_NO_CLIP.getBooleanValue() && player.isCreative() && player.capabilities.isFlying);
     }
 }
