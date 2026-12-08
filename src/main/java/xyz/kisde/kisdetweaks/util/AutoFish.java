@@ -13,10 +13,12 @@ public class AutoFish {
     private static EnumHand pendingHand;
     private static int recastTicks;
 
-    public static void retractFishingRod() {
+    public static void retractFishingRod(double x, double y, double z) {
         Minecraft mc = Minecraft.getMinecraft();
         EntityPlayerSP player = mc.player;
         if (player == null || player.fishEntity == null || mc.playerController == null) return;
+        // Allow for sound packet quantization and bobber movement between updates.
+        if (player.fishEntity.getDistanceSq(x, y, z) > 1.0D) return;
 
         EnumHand hand = player.getHeldItemMainhand().getItem() instanceof ItemFishingRod
                 ? EnumHand.MAIN_HAND : EnumHand.OFF_HAND;
