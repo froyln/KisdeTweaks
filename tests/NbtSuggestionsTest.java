@@ -87,6 +87,8 @@ public class NbtSuggestionsTest {
         assert atEnd("/summon villager ~ ~ ~ {").candidates.containsKey("Age:");
         assert !atEnd("/summon villager ~ ~ ~ {").candidates.containsKey("InLove:");
         assert atEnd("/summon skeleton_horse ~ ~ ~ {").candidates.containsKey("ForcedAge:");
+        assert atEnd("/blockdata ~ ~ ~ {Items:[{id:\"minecraft:potion\",tag:{").candidates.containsKey("Potion:");
+        assert !atEnd("/blockdata ~ ~ ~ {Items:[{id:stone,tag:{").candidates.containsKey("Potion:");
         System.out.println("NbtSuggestionsTest passed");
     }
 }

@@ -132,6 +132,7 @@ public final class NbtSuggestions {
     private boolean compound(Tag schema) {
         pos++;
         Set<String> used = new LinkedHashSet<>();
+        String itemId = null;
         while (true) {
             whitespace();
             int start = pos;
@@ -151,7 +152,18 @@ public final class NbtSuggestions {
             if (key.isEmpty() || text.charAt(pos++) != ':') return false;
             used.add(key);
             Tag child = schema == null ? null : schema.children.get(key);
+            if (schema == NbtSchemas.STACK && "tag".equals(key) && itemId != null && !itemId.isEmpty()) {
+                child = NbtSchemas.item(itemId);
+            }
+            whitespace();
+            int valueStart = pos;
             if (!value(child)) return false;
+            if (schema == NbtSchemas.STACK && "id".equals(key)) {
+                itemId = text.substring(valueStart, pos);
+                if (itemId.length() >= 2 && itemId.charAt(0) == '"') {
+                    itemId = unescape(itemId.substring(1, itemId.length() - 1));
+                }
+            }
             whitespace();
             if (pos >= limit) return false;
             char next = text.charAt(pos++);

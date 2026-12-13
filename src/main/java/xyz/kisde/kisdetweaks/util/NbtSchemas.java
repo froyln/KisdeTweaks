@@ -27,7 +27,7 @@ final class NbtSchemas {
             .put("ench", list(ENCHANTMENT)).put("StoredEnchantments", list(ENCHANTMENT))
             .put("AttributeModifiers", list(ATTRIBUTE_MODIFIER))
             .put("CanDestroy", list(STRING)).put("CanPlaceOn", list(STRING));
-    private static final Tag STACK = compound().fields("string", "id").fields("byte", "Count", "Slot")
+    static final Tag STACK = compound().fields("string", "id").fields("byte", "Count", "Slot")
             .fields("short", "Damage").put("tag", ITEM);
     private static final Tag ENTITY = compound().fields("string", "id", "CustomName")
             .fields("byte", "CustomNameVisible", "Silent", "NoGravity", "Glowing", "Invulnerable", "OnGround")
