@@ -24,8 +24,11 @@ public class SoundControllerScreen extends GuiScreen {
         sounds.clear();
         sounds.addAll(SoundEvent.REGISTRY.getKeys());
         Collections.sort(sounds, (a, b) -> a.toString().compareToIgnoreCase(b.toString()));
+        String query = search == null ? "" : search.getText();
         search = new GuiTextField(0, fontRenderer, width / 2 - 150, 25, 300, 18);
+        search.setText(query);
         search.setFocused(true);
+        setScroll(scroll);
     }
 
     @Override public void drawScreen(int mouseX, int mouseY, float partialTicks) {
@@ -51,7 +54,12 @@ public class SoundControllerScreen extends GuiScreen {
     @Override public void handleMouseInput() throws IOException {
         super.handleMouseInput();
         int wheel = Mouse.getEventDWheel();
-        if (wheel != 0) scroll = Math.max(0, Math.min(Math.max(0, visibleCount() * 18 - (height - 70)), scroll - Integer.signum(wheel) * 54));
+        if (wheel != 0) setScroll(scroll - Integer.signum(wheel) * 54);
+    }
+
+    private void setScroll(int offset) {
+        int maxScroll = Math.max(0, visibleCount() * 18 - (height - 70));
+        scroll = Math.max(0, Math.min(maxScroll, offset));
     }
 
     @Override protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
