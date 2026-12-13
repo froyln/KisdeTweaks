@@ -7,6 +7,7 @@ public class CalculatorTest {
         for (String key : new String[]{"stack1", "sb1", "dub1", "stack64", "sb64", "dub64", "pi", "e"}) {
             assert Calculator.command("variables").contains(key + "=");
         }
+        assert Calculator.command("variables extra") == null;
         System.out.println("CalculatorTest passed");
     }
 }
