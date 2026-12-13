@@ -202,9 +202,17 @@ public final class NbtSuggestions {
         }
         if (quote != '\0') {
             // Only consume the rest of this key, preserving the following value and braces.
-            while (end < text.length() && text.charAt(end) != quote
-                    && text.charAt(end) != ':' && text.charAt(end) != '}' && text.charAt(end) != ',') end++;
-            if (end < text.length() && text.charAt(end) == quote) end++;
+            int closing = start + 1;
+            while (closing < text.length() && text.charAt(closing) != quote) {
+                if (text.charAt(closing) == '\\' && closing + 1 < text.length()) closing++;
+                closing++;
+            }
+            if (closing < text.length()) {
+                end = Math.max(end, closing + 1);
+            } else {
+                while (end < text.length() && text.charAt(end) != ':' && text.charAt(end) != '}'
+                        && text.charAt(end) != ',') end++;
+            }
         } else {
             while (end < text.length() && keyChar(text.charAt(end))) end++;
         }

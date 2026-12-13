@@ -77,6 +77,9 @@ public class NbtSuggestionsTest {
         state.update(text, text.indexOf('"'), false);
         state.select(state.suggestions().indexOf("\"display\":"));
         assert state.apply(false).equals("/give @p stone 1 0 {\"display\":{Name:\"kept\"}}");
+        text = "/give @p stone 1 0 {\"dis\\\":old\":{Name:\"kept\"}}";
+        state.update(text, text.indexOf("dis") + 3, false);
+        assert state.apply(false).equals("/give @p stone 1 0 {\"display\":{Name:\"kept\"}}");
         System.out.println("NbtSuggestionsTest passed");
     }
 }
