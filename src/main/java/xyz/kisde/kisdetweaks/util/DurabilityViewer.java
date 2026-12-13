@@ -101,11 +101,11 @@ public final class DurabilityViewer {
             int maxDamage = stack.getMaxDamage();
             int damage = stack.getItemDamage();
             int remaining = Math.max(0, maxDamage - damage);
-            int percent = maxDamage == 0 ? 100 : remaining * 100 / maxDamage;
+            double percent = maxDamage == 0 ? 100 : remaining * 100.0 / maxDamage;
             if (percent > Configs.Generic.DURABILITY_HIDE_OVER_PERCENT.getIntegerValue()) continue;
             String value;
             if (Configs.Generic.DURABILITY_PERCENTAGES.getBooleanValue()) value = String.format(Locale.ROOT, "%.1f%%", remaining * 100.0 / maxDamage);
-            else if (percent >= Configs.Generic.DURABILITY_SHOW_DAMAGE_AT_PERCENT.getIntegerValue()) value = "-" + damage;
+            else if (percent > Configs.Generic.DURABILITY_SHOW_DAMAGE_AT_PERCENT.getIntegerValue()) value = "-" + damage;
             else value = Integer.toString(remaining);
             int color = percent <= 10 ? 0xFFFF5555 : percent <= 25 ? 0xFFFFAA00 : percent <= 75 ? 0xFFFFFFFF : 0xFF55FF55;
             y += top ? 18 : -18;
@@ -148,7 +148,7 @@ public final class DurabilityViewer {
                 && ItemStack.areItemStackTagsEqual(previous, stack);
         boolean crossed = sameItem && remaining < LAST_REMAINING[slot]
                 && remaining <= Configs.Generic.DURABILITY_WARNING_AMOUNT.getIntegerValue()
-                && remaining * 100 / stack.getMaxDamage() <= Configs.Generic.DURABILITY_WARNING_PERCENT.getIntegerValue();
+                && remaining * 100.0 / stack.getMaxDamage() <= Configs.Generic.DURABILITY_WARNING_PERCENT.getIntegerValue();
         LAST_STACKS[slot] = stack.copy();
         LAST_REMAINING[slot] = remaining;
         return crossed;
