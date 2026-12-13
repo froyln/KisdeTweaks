@@ -55,6 +55,7 @@ public abstract class MixinNetHandlerPlayClient {
                 || !(mc.currentScreen instanceof GuiContainer)
                 || ((GuiContainerAccessor) mc.currentScreen).kisdetweaks$getInventorySlots() != container
                 || pending.getSlotCount() + 36 != container.inventorySlots.size()
+                || contents.getItemStacks().size() != container.inventorySlots.size()
                 || !mc.player.inventory.getItemStack().isEmpty()) return;
 
         if (!DropContainer.drop(pending)) FillContainer.fill(pending);
