@@ -89,6 +89,9 @@ public class NbtSuggestionsTest {
         assert atEnd("/summon skeleton_horse ~ ~ ~ {").candidates.containsKey("ForcedAge:");
         assert atEnd("/blockdata ~ ~ ~ {Items:[{id:\"minecraft:potion\",tag:{").candidates.containsKey("Potion:");
         assert !atEnd("/blockdata ~ ~ ~ {Items:[{id:stone,tag:{").candidates.containsKey("Potion:");
+        text = "/give @p stone 1 0 {display:{\"Na:\"kept\"}}";
+        state.update(text, text.indexOf("Na") + 2, false);
+        assert state.apply(false).equals("/give @p stone 1 0 {display:{\"Name\":\"kept\"}}");
         System.out.println("NbtSuggestionsTest passed");
     }
 }

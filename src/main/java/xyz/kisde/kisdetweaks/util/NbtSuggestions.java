@@ -219,7 +219,11 @@ public final class NbtSuggestions {
                 if (text.charAt(closing) == '\\' && closing + 1 < text.length()) closing++;
                 closing++;
             }
-            if (closing < text.length()) {
+            int after = closing + 1;
+            while (after < text.length() && Character.isWhitespace(text.charAt(after))) after++;
+            // A missing closing quote can make the next quote belong to the value.
+            if (closing < text.length() && (closing < limit || after == text.length()
+                    || text.charAt(after) == ':' || text.charAt(after) == '}' || text.charAt(after) == ',')) {
                 end = Math.max(end, closing + 1);
             } else {
                 while (end < text.length() && text.charAt(end) != ':' && text.charAt(end) != '}'
