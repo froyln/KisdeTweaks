@@ -170,7 +170,8 @@ public class Configs {
                 AUTO_CLEAR_GHOST_BLOCK,
                 AUTO_DROP_CONTAINER,
                 AUTO_FILL_CONTAINER,
-                AUTO_REFRESH_INVENTORY
+                AUTO_REFRESH_INVENTORY,
+                AUTO_DROP_INVENTORY
         );
     }
 
