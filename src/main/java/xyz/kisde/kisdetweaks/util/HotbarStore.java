@@ -32,7 +32,11 @@ public final class HotbarStore {
         File file = file();
         if (!file.isFile()) return;
         try {
-            NBTTagList rows = CompressedStreamTools.read(file).getTagList("Rows", 10);
+            NBTTagCompound root = CompressedStreamTools.read(file);
+            if (root == null || !root.hasKey("Version", 3) || root.getInteger("Version") != 1) {
+                throw new IllegalStateException("unsupported saved hotbar version");
+            }
+            NBTTagList rows = root.getTagList("Rows", 10);
             if (rows.tagCount() > MAX_ROWS) throw new IllegalStateException("saved hotbar file exceeds 10000 rows");
             for (int i = 0; i < rows.tagCount(); i++) {
                 NBTTagList items = rows.getCompoundTagAt(i).getTagList("Items", 10);
