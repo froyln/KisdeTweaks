@@ -81,7 +81,7 @@ public abstract class MixinGuiScreenBook extends GuiScreen {
             for (char c : pasted.toCharArray()) {
                 if (c == '\n' || ChatAllowedCharacters.isAllowedCharacter(c)) clean.append(c);
             }
-            editor.replace(clean.toString(), this::kisdetweaks$allowed);
+            if (clean.length() > 0) editor.replace(clean.toString(), this::kisdetweaks$allowed);
         } else if (keyCode == Keyboard.KEY_LEFT || keyCode == Keyboard.KEY_RIGHT) {
             editor.horizontal(keyCode == Keyboard.KEY_LEFT ? -1 : 1, shift, ctrl);
         } else if (keyCode == Keyboard.KEY_UP || keyCode == Keyboard.KEY_DOWN) {
