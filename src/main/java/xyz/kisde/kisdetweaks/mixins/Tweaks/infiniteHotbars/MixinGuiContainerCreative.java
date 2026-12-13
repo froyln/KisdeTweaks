@@ -47,6 +47,7 @@ public abstract class MixinGuiContainerCreative {
     private void kisdetweaks$handleSavedHotbarClick(Slot slot, int slotId, int mouseButton, ClickType type, CallbackInfo ci) {
         if (getSelectedTabIndex() != CreativeTabs.HOTBAR.getIndex()
                 || !Configs.Generic.INFINITE_SAVED_HOTBARS_ENABLED.getBooleanValue()) return;
+        if (type != ClickType.PICKUP && type != ClickType.QUICK_MOVE) return;
         if (slot == null || slot.inventory != basicInventory || !GuiScreen.isCtrlKeyDown() && !(GuiScreen.isShiftKeyDown() && mouseButton == 1)) return;
         NonNullList<ItemStack> items = ((GuiContainerCreative.ContainerCreative) ((GuiContainerAccessor) this).kisdetweaks$getInventorySlots()).itemList;
         int maxShift = Math.max(0, (items.size() + 8) / 9 - 5);
