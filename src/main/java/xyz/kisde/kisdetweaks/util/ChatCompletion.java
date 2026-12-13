@@ -96,8 +96,9 @@ public final class ChatCompletion {
         cache.put(responseTo, new ArrayList<>(unique));
         calculator = calc;
         if (cycleInput == null) {
+            String previous = suggestions.isEmpty() ? null : suggestions.get(selected);
             rebuild();
-            selected = 0;
+            selected = Math.max(0, suggestions.indexOf(previous));
         }
     }
 
