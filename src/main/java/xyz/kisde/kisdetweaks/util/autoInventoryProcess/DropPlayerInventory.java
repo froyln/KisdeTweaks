@@ -10,6 +10,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.NonNullList;
 import xyz.kisde.kisdetweaks.config.Configs;
+import xyz.kisde.kisdetweaks.util.InventoryProfiles;
 
 public class DropPlayerInventory {
     private static final UsageRestriction<Item> itemDropList = new UsageRestriction<>();
@@ -30,13 +31,13 @@ public class DropPlayerInventory {
 
         //hot bar part, but why its id is 36~45?
         for (int i = 0; i < 9; i++) {
-            if (itemDropList.isAllowed(invList.get(i).getItem()) && !invList.get(i).isEmpty()) {
+            if (!InventoryProfiles.locked(i) && itemDropList.isAllowed(invList.get(i).getItem()) && !invList.get(i).isEmpty()) {
                 mc.playerController.windowClick(playerSP.inventoryContainer.windowId, i + 36, 1, ClickType.THROW, playerSP);
             }
         }
         //backpack part
         for (int i = 9; i < invList.size(); i++) {
-            if (itemDropList.isAllowed(invList.get(i).getItem()) && !invList.get(i).isEmpty()) {
+            if (!InventoryProfiles.locked(i) && itemDropList.isAllowed(invList.get(i).getItem()) && !invList.get(i).isEmpty()) {
                 mc.playerController.windowClick(playerSP.inventoryContainer.windowId, i, 1, ClickType.THROW, playerSP);
             }
         }
