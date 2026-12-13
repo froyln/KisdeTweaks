@@ -215,7 +215,7 @@ final class NbtSchemas {
         String id = path(name);
         Tag result = copy(BLOCK);
         boolean all = id.isEmpty();
-        if (all || id.contains("chest") || id.contains("shulker_box") || id.equals("hopper")
+        if (all || id.equals("chest") || id.equals("trapped_chest") || id.contains("shulker_box") || id.equals("hopper")
                 || id.equals("furnace") || id.equals("lit_furnace") || id.equals("dispenser")
                 || id.equals("dropper") || id.equals("brewing_stand")) result.children.putAll(INVENTORY.children);
         if (all || id.contains("furnace")) result.fields("short", "BurnTime", "CookTime", "CookTimeTotal");

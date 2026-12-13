@@ -80,6 +80,8 @@ public class NbtSuggestionsTest {
         text = "/give @p stone 1 0 {\"dis\\\":old\":{Name:\"kept\"}}";
         state.update(text, text.indexOf("dis") + 3, false);
         assert state.apply(false).equals("/give @p stone 1 0 {\"display\":{Name:\"kept\"}}");
+        assert !atEnd("/setblock ~ ~ ~ ender_chest 0 replace {").candidates.containsKey("Items:");
+        assert atEnd("/setblock ~ ~ ~ trapped_chest 0 replace {").candidates.containsKey("Items:");
         System.out.println("NbtSuggestionsTest passed");
     }
 }
