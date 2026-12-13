@@ -58,6 +58,8 @@
     "Tweaks.backgroundFPSLimit.MixinMinecraft",
     "Tweaks.betterBooks.MixinGuiScreenBook",
     "Tweaks.betterF3nCycle.MixinMinecraft",
+    "Accessors.WorldInfoAccessor",
+    "Tweaks.clientTimeOverride.MixinWorldClient",
     "Tweaks.clientTimeOverride.MixinWorldInfo",
     "Tweaks.compactScoreboard.MixinGuiIngame",
     "Tweaks.copySeedToClipboard.MixinNetHandlerPlayClient",
