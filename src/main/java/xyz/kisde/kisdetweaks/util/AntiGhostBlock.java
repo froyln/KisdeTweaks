@@ -102,40 +102,43 @@ public class AntiGhostBlock {
             }
         }
 
-        BlockPos playerPos = playerSP.getPosition();
+        try {
+            if (ItemWrap.notEmpty(playerSP.getHeldItemMainhand()) || ItemWrap.notEmpty(playerSP.getHeldItemOffhand())) return;
+            BlockPos playerPos = playerSP.getPosition();
 
-        int range = 4;
-        for (int i = -range; i <= range; i++) {
-            for (int j = -range; j <= range; j++) {
-                for (int k = -range; k <= range; k++) {
-                    BlockPos pos = new BlockPos(playerPos.getX() + i, playerPos.getY() + j, playerPos.getZ() + k);
-                    Block block = playerSP.getEntityWorld().getBlockState(pos).getBlock();
+            int range = 4;
+            for (int i = -range; i <= range; i++) {
+                for (int j = -range; j <= range; j++) {
+                    for (int k = -range; k <= range; k++) {
+                        BlockPos pos = new BlockPos(playerPos.getX() + i, playerPos.getY() + j, playerPos.getZ() + k);
+                        Block block = playerSP.getEntityWorld().getBlockState(pos).getBlock();
 
-                    //ik its shitty but it works for now
-                    if (block instanceof BlockContainer || block instanceof BlockDoor || block instanceof BlockTrapDoor || block instanceof BlockFenceGate || CLICKABLE.contains(block)) {
-                        continue;
+                        //ik its shitty but it works for now
+                        if (block instanceof BlockContainer || block instanceof BlockDoor || block instanceof BlockTrapDoor || block instanceof BlockFenceGate || CLICKABLE.contains(block)) {
+                            continue;
+                        }
+
+                        CPacketPlayerTryUseItemOnBlock packet = new CPacketPlayerTryUseItemOnBlock(
+                                pos,
+                                EnumFacing.UP,
+                                EnumHand.OFF_HAND,
+                                0,
+                                0,
+                                0);
+                        client.sendPacket(packet);
                     }
-
-                    CPacketPlayerTryUseItemOnBlock packet = new CPacketPlayerTryUseItemOnBlock(
-                            pos,
-                            EnumFacing.UP,
-                            EnumHand.OFF_HAND,
-                            0,
-                            0,
-                            0);
-                    client.sendPacket(packet);
                 }
             }
-        }
+        } finally {
+            // Restore the items the player was holding initially
+            if (swappedSlotOff != -1) {
+                InventoryUtils.swapSlots(container, swappedSlotOff, hotbarSlot);
+                InventoryUtils.swapSlots(container, 45, hotbarSlot);
+            }
 
-        // Restore the items the player was holding initially
-        if (swappedSlotOff != -1) {
-            InventoryUtils.swapSlots(container, swappedSlotOff, hotbarSlot);
-            InventoryUtils.swapSlots(container, 45, hotbarSlot);
-        }
-
-        if (swappedSlotMain != -1) {
-            InventoryUtils.swapSlots(container, swappedSlotMain, hotbarSlot);
+            if (swappedSlotMain != -1) {
+                InventoryUtils.swapSlots(container, swappedSlotMain, hotbarSlot);
+            }
         }
     }
 
