@@ -35,12 +35,16 @@ public class RawInput {
     public static void startTickMouse() {
         Thread mouseTickThread = new Thread(() -> {
             while (true) {
-                if (mouse != null && enabled && minecraft.currentScreen == null) {
-                    mouse.poll();
-                    dx.addAndGet((int) mouse.getX().getPollData());
-                    dy.addAndGet((int) mouse.getY().getPollData());
-                } else if (mouse != null) {
-                    mouse.poll();
+                Mouse current = mouse;
+                if (current != null) {
+                    if (!current.poll()) {
+                        dx.set(0);
+                        dy.set(0);
+                        mouse = null;
+                    } else if (enabled && minecraft.currentScreen == null) {
+                        dx.addAndGet((int) current.getX().getPollData());
+                        dy.addAndGet((int) current.getY().getPollData());
+                    }
                 }
 
                 try {
