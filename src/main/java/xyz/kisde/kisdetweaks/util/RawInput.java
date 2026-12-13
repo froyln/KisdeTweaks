@@ -69,7 +69,8 @@ public class RawInput {
 
             while (!mice.isEmpty()) {
                 for (Mouse candidate : mice) {
-                    if (candidate.poll() && Math.abs(candidate.getX().getPollData()) > 0.1f) {
+                    if (candidate.poll() && (Math.abs(candidate.getX().getPollData()) > 0.1f
+                            || Math.abs(candidate.getY().getPollData()) > 0.1f)) {
                         mouse = candidate;
                         return;
                     }
