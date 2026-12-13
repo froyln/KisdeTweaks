@@ -67,7 +67,12 @@ public final class ChatCompletion {
         return tokenStart() == 0 ? "/" : prefix().substring(0, tokenStart());
     }
 
+    public static boolean isLocalCalculation(String text) {
+        return text.equals("/calc") || text.startsWith("/calc ");
+    }
+
     public String request() {
+        if (calculator && isLocalCalculation(input)) return null;
         if (cursor < 0 || !input.startsWith("/") || nbt != null || cycleInput != null
                 || requested != null) return null;
         String query = query();
@@ -102,6 +107,13 @@ public final class ChatCompletion {
         if (nbt != null) {
             suggestions.addAll(SuggestionMatching.filter(nbt.candidates.keySet(), nbt.token,
                     mode, caseSensitive, hiddenPrefix));
+            return;
+        }
+        if (calculator && input.startsWith("/calc ") && cursor >= 6) {
+            addLocal();
+            List<String> local = SuggestionMatching.filter(suggestions, token(), mode, caseSensitive, hiddenPrefix);
+            suggestions.clear();
+            suggestions.addAll(local);
             return;
         }
         List<String> broad = cache.get(query());

@@ -59,7 +59,11 @@ public abstract class MixinGuiChat {
 
     @Inject(method = "keyTyped(CI)V", at = @At("HEAD"), cancellable = true)
     private void handleSuggestionKeys(char typedChar, int keyCode, CallbackInfo ci) throws IOException {
-        if (!Configs.Generic.COMMAND_COMPLETION_ENABLED.getBooleanValue()) return;
+        if (!Configs.Generic.COMMAND_COMPLETION_ENABLED.getBooleanValue()) {
+            if (keyCode == Keyboard.KEY_TAB && Configs.Generic.CALCULATOR_ENABLED.getBooleanValue()
+                    && ChatCompletion.isLocalCalculation(inputField.getText())) ci.cancel();
+            return;
+        }
         kisdetweaks$refresh();
         boolean arrow = keyCode == Keyboard.KEY_UP || keyCode == Keyboard.KEY_DOWN;
         if (kisdetweaks$completion.useHistory(arrow)) return;
