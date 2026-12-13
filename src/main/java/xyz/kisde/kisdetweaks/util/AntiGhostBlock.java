@@ -73,7 +73,9 @@ public class AntiGhostBlock {
         EntityPlayerSP playerSP = minecraft.player;
         NetHandlerPlayClient client = minecraft.getConnection();
 
-        if (client == null) {
+        if (client == null || playerSP == null || minecraft.playerController == null
+                || playerSP.openContainer != playerSP.inventoryContainer
+                || !playerSP.inventory.getItemStack().isEmpty() || InventoryManager.busy()) {
             return;
         }
 
