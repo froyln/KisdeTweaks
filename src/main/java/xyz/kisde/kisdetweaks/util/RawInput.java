@@ -20,6 +20,14 @@ public class RawInput {
     public static final AtomicInteger dy = new AtomicInteger();
 
 
+    private static volatile boolean enabled;
+
+    public static void setEnabled(boolean value) {
+        enabled = value;
+        dx.set(0);
+        dy.set(0);
+    }
+
     public static void init() {
         if (LWJGLUtil.getPlatform() == LWJGLUtil.PLATFORM_WINDOWS) startTickMouse();
     }
@@ -27,7 +35,7 @@ public class RawInput {
     public static void startTickMouse() {
         Thread mouseTickThread = new Thread(() -> {
             while (true) {
-                if (mouse != null && minecraft.currentScreen == null) {
+                if (mouse != null && enabled && minecraft.currentScreen == null) {
                     mouse.poll();
                     dx.addAndGet((int) mouse.getX().getPollData());
                     dy.addAndGet((int) mouse.getY().getPollData());

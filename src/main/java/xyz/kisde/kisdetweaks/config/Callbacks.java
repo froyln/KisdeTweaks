@@ -2,6 +2,7 @@ package xyz.kisde.kisdetweaks.config;
 
 import xyz.kisde.kisdetweaks.util.BlockBlackListHelper;
 import xyz.kisde.kisdetweaks.util.RandomUtils;
+import xyz.kisde.kisdetweaks.util.RawInput;
 import xyz.kisde.kisdetweaks.util.autoInventoryProcess.DropPlayerInventory;
 
 public class Callbacks {
@@ -48,6 +49,9 @@ public class Callbacks {
 
         Configs.Generic.ITEM_DROP_LIST.setValueLoadCallback(DropPlayerInventory::updateItemDropList);
         Configs.Generic.ITEM_DROP_LIST.setValueChangeCallback(((newValue, oldValue) -> DropPlayerInventory.updateItemDropList(newValue)));
+
+        TweaksToggle.RAW_INPUT.getBooleanConfig().setValueLoadCallback(RawInput::setEnabled);
+        TweaksToggle.RAW_INPUT.getBooleanConfig().setValueChangeCallback((value, previous) -> RawInput.setEnabled(value));
 
         TweaksToggle.RISE_SOUND_CHANNEL.getBooleanConfig().setValueLoadCallback(newValue -> RandomUtils.riseSoundChannel(newValue, true));
         TweaksToggle.RISE_SOUND_CHANNEL.getBooleanConfig().setValueChangeCallback((newValue, oldValue) -> RandomUtils.riseSoundChannel(newValue, false));
