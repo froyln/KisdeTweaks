@@ -149,6 +149,10 @@ public final class ChatCompletion {
     }
 
     public String apply(boolean backwards) {
+        return apply(backwards, Integer.MAX_VALUE);
+    }
+
+    public String apply(boolean backwards, int maxLength) {
         if (suggestions.isEmpty()) return null;
         if (cycleInput == null) {
             cycleInput = input;
@@ -163,6 +167,7 @@ public final class ChatCompletion {
         if (applied || backwards) selected = Math.floorMod(selected + (backwards ? -1 : 1), suggestions.size());
         applied = true;
         String value = suggestions.get(selected);
+        if (value.length() > maxLength - (cycleInput.length() - (cycleEnd - cycleStart))) return null;
         input = cycleInput.substring(0, cycleStart) + value + cycleInput.substring(cycleEnd);
         cursor = cycleStart + value.length();
         if (nbt != null && value.equals("\"\"")) cursor--;

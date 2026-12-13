@@ -86,6 +86,11 @@ public class ChatCompletionTest {
         assert state.request() == null;
         state.update("/calc 123", 9, false);
         assert "/calc 123".equals(state.request());
+        state = new ChatCompletion();
+        state.update("/calc it suffix", 8, true);
+        assert state.apply(false, 15) == null;
+        assert state.cursor() == 8;
+        assert state.apply(false, 100).endsWith(" suffix");
         System.out.println("ChatCompletionTest passed");
     }
 }

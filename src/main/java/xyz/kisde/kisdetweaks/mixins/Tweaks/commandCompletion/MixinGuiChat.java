@@ -88,7 +88,7 @@ public abstract class MixinGuiChat {
 
     @Unique
     private void kisdetweaks$apply(boolean backwards) {
-        String text = kisdetweaks$completion.apply(backwards);
+        String text = kisdetweaks$completion.apply(backwards, inputField.getMaxStringLength());
         if (text != null) {
             inputField.setText(text);
             inputField.setCursorPosition(kisdetweaks$completion.cursor());
