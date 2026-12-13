@@ -31,13 +31,11 @@ public class AntiGhostBlock {
     private static int autoClearGhostBlockCounter;
 
     public static void autoClearGhostBlock(boolean inGame, boolean clock) {
-        if (clock && inGame) {
-            if (Configs.Generic.AUTO_CLEAR_GHOST_BLOCK.getBooleanValue()) {
-                if (autoClearGhostBlockCounter++ >= Configs.Generic.AUTO_CLEAR_GHOST_BLOCK_INTERVAL.getIntegerValue()) {
-                    AntiGhostBlock.clearLeftClick();
-                    autoClearGhostBlockCounter = 0;
-                }
-            }
+        if (!inGame || !Configs.Generic.AUTO_CLEAR_GHOST_BLOCK.getBooleanValue()) {
+            autoClearGhostBlockCounter = 0;
+        } else if (clock && ++autoClearGhostBlockCounter >= Configs.Generic.AUTO_CLEAR_GHOST_BLOCK_INTERVAL.getIntegerValue()) {
+            autoClearGhostBlockCounter = 0;
+            AntiGhostBlock.clearLeftClick();
         }
     }
 

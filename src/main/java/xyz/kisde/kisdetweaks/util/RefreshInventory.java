@@ -22,13 +22,11 @@ public class RefreshInventory {
 
     private static int autoRefreshInventoryCounter;
     public static void autoRefreshInv(boolean inGame, boolean clock) {
-        if (clock && inGame) {
-            if (Configs.Generic.AUTO_REFRESH_INVENTORY.getBooleanValue()) {
-                if (autoRefreshInventoryCounter++ >= Configs.Generic.AUTO_REFRESH_INVENTORY_INTERVAL.getIntegerValue()) {
-                    RefreshInventory.silentRefreshInv();
-                    autoRefreshInventoryCounter = 0;
-                }
-            }
+        if (!inGame || !Configs.Generic.AUTO_REFRESH_INVENTORY.getBooleanValue()) {
+            autoRefreshInventoryCounter = 0;
+        } else if (clock && ++autoRefreshInventoryCounter >= Configs.Generic.AUTO_REFRESH_INVENTORY_INTERVAL.getIntegerValue()) {
+            autoRefreshInventoryCounter = 0;
+            RefreshInventory.silentRefreshInv();
         }
     }
 

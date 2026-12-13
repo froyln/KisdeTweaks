@@ -45,11 +45,11 @@ public class DropPlayerInventory {
 
     private static int tickCounter = 0;
     public static void autoDropInventory(boolean inGame, boolean clock) {
-        if (Configs.Generic.AUTO_DROP_INVENTORY.getBooleanValue() && inGame && clock) {
-            if (tickCounter++ >= Configs.Generic.AUTO_DROP_INVENTORY_INTERVAL.getIntegerValue()) {
-                dropInventory();
-                tickCounter = 0;
-            }
+        if (!inGame || !Configs.Generic.AUTO_DROP_INVENTORY.getBooleanValue()) {
+            tickCounter = 0;
+        } else if (clock && ++tickCounter >= Configs.Generic.AUTO_DROP_INVENTORY_INTERVAL.getIntegerValue()) {
+            tickCounter = 0;
+            dropInventory();
         }
     }
 
