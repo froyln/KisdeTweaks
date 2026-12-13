@@ -73,7 +73,7 @@ public final class ChatCompletion {
 
     public String request() {
         if (calculator && isLocalCalculation(input)) return null;
-        if (cursor < 0 || !input.startsWith("/") || nbt != null || cycleInput != null
+        if (cursor <= 0 || !input.startsWith("/") || nbt != null || cycleInput != null
                 || requested != null) return null;
         String query = query();
         if (cache.containsKey(query)) {
@@ -103,7 +103,7 @@ public final class ChatCompletion {
 
     private void rebuild() {
         suggestions.clear();
-        if (!input.startsWith("/")) return;
+        if (cursor <= 0 || !input.startsWith("/")) return;
         if (nbt != null) {
             suggestions.addAll(SuggestionMatching.filter(nbt.candidates.keySet(), nbt.token,
                     mode, caseSensitive, hiddenPrefix));
