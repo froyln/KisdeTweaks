@@ -24,6 +24,7 @@ public abstract class MixinPlayerControllerMP {
     )
     private void cancelClick(BlockPos loc, EnumFacing face, CallbackInfoReturnable<Boolean> cir) {
         if (DisableToggle.DISABLE_BLOCK_HIT.getBooleanValue() && BlockBlackListHelper.checkBlackListed(loc)) {
+            ((PlayerControllerMP) (Object) this).resetBlockRemoving();
             cir.setReturnValue(false);
         }
     }
@@ -35,6 +36,7 @@ public abstract class MixinPlayerControllerMP {
     )
     private void cancelDamage(BlockPos posBlock, EnumFacing directionFacing, CallbackInfoReturnable<Boolean> cir) {
         if (DisableToggle.DISABLE_BLOCK_HIT.getBooleanValue() && BlockBlackListHelper.checkBlackListed(posBlock)) {
+            ((PlayerControllerMP) (Object) this).resetBlockRemoving();
             cir.setReturnValue(false);
         }
     }

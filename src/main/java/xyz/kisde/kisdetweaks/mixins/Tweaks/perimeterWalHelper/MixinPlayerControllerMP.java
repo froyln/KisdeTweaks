@@ -19,6 +19,7 @@ public abstract class MixinPlayerControllerMP {
     )
     private void cancelClick(BlockPos loc, EnumFacing face, CallbackInfoReturnable<Boolean> cir) {
         if (TweaksToggle.PERIMETER_WALL_HELPER.getBooleanValue() && BlockBlackListHelper.checkTopBlockBlackListed(loc)) {
+            ((PlayerControllerMP) (Object) this).resetBlockRemoving();
             cir.setReturnValue(false);
         }
     }
@@ -30,6 +31,7 @@ public abstract class MixinPlayerControllerMP {
     )
     private void cancelDamage(BlockPos posBlock, EnumFacing directionFacing, CallbackInfoReturnable<Boolean> cir) {
         if (TweaksToggle.PERIMETER_WALL_HELPER.getBooleanValue() && BlockBlackListHelper.checkTopBlockBlackListed(posBlock)) {
+            ((PlayerControllerMP) (Object) this).resetBlockRemoving();
             cir.setReturnValue(false);
         }
     }

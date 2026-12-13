@@ -26,6 +26,7 @@ public abstract class MixinPlayerControllerMP {
     )
     private void cancelClick(BlockPos loc, EnumFacing face, CallbackInfoReturnable<Boolean> cir) {
         if (TweaksToggle.PREVENT_DIG_BLOCKS_BELOW.getBooleanValue() && loc.getY() < mc.player.posY && !mc.player.isSneaking()) {
+            ((PlayerControllerMP) (Object) this).resetBlockRemoving();
             cir.setReturnValue(false);
         }
     }
@@ -37,6 +38,7 @@ public abstract class MixinPlayerControllerMP {
     )
     private void cancelDamage(BlockPos loc, EnumFacing directionFacing, CallbackInfoReturnable<Boolean> cir) {
         if (TweaksToggle.PREVENT_DIG_BLOCKS_BELOW.getBooleanValue() && loc.getY() < mc.player.posY && !mc.player.isSneaking()) {
+            ((PlayerControllerMP) (Object) this).resetBlockRemoving();
             cir.setReturnValue(false);
         }
     }
