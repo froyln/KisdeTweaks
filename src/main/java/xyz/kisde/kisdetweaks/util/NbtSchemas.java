@@ -112,7 +112,7 @@ final class NbtSchemas {
             for (String part : new String[] {"Head", "Body", "LeftArm", "RightArm", "LeftLeg", "RightLeg"}) pose.put(part, list(FLOAT));
             result.fields("byte", "Small", "ShowArms", "NoBasePlate", "Marker", "Invisible").fields("int", "DisabledSlots").put("Pose", pose);
         }
-        if (id.isEmpty() || id.contains("zombie")) result.fields("byte", "IsBaby", "CanBreakDoors");
+        if (id.isEmpty() || id.equals("zombie") || id.equals("zombie_villager") || id.equals("zombie_pigman") || id.equals("husk")) result.fields("byte", "IsBaby", "CanBreakDoors");
         if (id.isEmpty() || id.equals("zombie_villager")) result.fields("int", "Profession", "ConversionTime").fields("long", "ConversionPlayerMost", "ConversionPlayerLeast");
         if (id.isEmpty() || id.equals("creeper")) result.fields("byte", "powered", "ignited")
                 .fields("short", "Fuse").fields("byte", "ExplosionRadius");

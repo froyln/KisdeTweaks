@@ -82,6 +82,8 @@ public class NbtSuggestionsTest {
         assert state.apply(false).equals("/give @p stone 1 0 {\"display\":{Name:\"kept\"}}");
         assert !atEnd("/setblock ~ ~ ~ ender_chest 0 replace {").candidates.containsKey("Items:");
         assert atEnd("/setblock ~ ~ ~ trapped_chest 0 replace {").candidates.containsKey("Items:");
+        assert atEnd("/summon husk ~ ~ ~ {").candidates.containsKey("IsBaby:");
+        assert !atEnd("/summon zombie_horse ~ ~ ~ {").candidates.containsKey("CanBreakDoors:");
         System.out.println("NbtSuggestionsTest passed");
     }
 }
