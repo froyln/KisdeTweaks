@@ -44,7 +44,7 @@ public class AntiGhostBlock {
         EntityPlayerSP playerSP = minecraft.player;
         NetHandlerPlayClient client = minecraft.getConnection();
 
-        if (client == null) {
+        if (client == null || playerSP == null) {
             return;
         }
 

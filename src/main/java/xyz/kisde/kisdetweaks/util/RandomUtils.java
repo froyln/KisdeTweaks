@@ -71,13 +71,14 @@ public class RandomUtils {
 
     public static void toggleElytraFlying() {
         EntityPlayerSP playerSP = mc.player;
+        if (playerSP == null) return;
         ((EntityAccessor) playerSP).invokeSetFlag(7, !playerSP.isElytraFlying());
     }
 
     public static void cancelPlayerFall(Minecraft minecraft, boolean inGame, boolean clock) {
         EntityPlayerSP playerSP = Minecraft.getMinecraft().player;
 
-        if (inGame && clock && TweaksToggle.NO_FALL.getBooleanValue() && playerSP.fallDistance > 2F && !playerSP.isElytraFlying()) {
+        if (inGame && clock && playerSP != null && TweaksToggle.NO_FALL.getBooleanValue() && playerSP.fallDistance > 2F && !playerSP.isElytraFlying()) {
             playerSP.connection.sendPacket(new CPacketPlayer(true));
         }
     }
