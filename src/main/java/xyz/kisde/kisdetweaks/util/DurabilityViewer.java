@@ -117,6 +117,9 @@ public final class DurabilityViewer {
             }
             rows.add(new Row(new ItemStack(Blocks.CHEST), Integer.toString(emptySlots), 0xFFFFFFFF));
         }
+        if (preview && rows.isEmpty()) {
+            rows.add(new Row(new ItemStack(net.minecraft.init.Items.IRON_PICKAXE), "100%", 0xFF55FF55));
+        }
         int rowWidth = 0;
         for (Row row : rows) rowWidth = Math.max(rowWidth, 18 + mc.fontRenderer.getStringWidth(row.value));
         int firstY = y + (top ? 18 : -18);
