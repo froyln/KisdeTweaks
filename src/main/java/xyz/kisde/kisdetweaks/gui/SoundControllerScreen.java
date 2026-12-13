@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 public class SoundControllerScreen extends GuiScreen {
     private final List<ResourceLocation> sounds = new ArrayList<>();
@@ -77,7 +78,7 @@ public class SoundControllerScreen extends GuiScreen {
     }
 
     private boolean matches(ResourceLocation id) {
-        return search == null || search.getText().isEmpty() || id.toString().toLowerCase().contains(search.getText().toLowerCase());
+        return search == null || search.getText().isEmpty() || id.toString().toLowerCase(Locale.ROOT).contains(search.getText().toLowerCase(Locale.ROOT));
     }
 
     private int visibleCount() {
