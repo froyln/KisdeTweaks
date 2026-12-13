@@ -71,6 +71,10 @@ public final class BookEditor {
 
     /** Start/end offsets preserve whitespace omitted at visual wrap boundaries. */
     public List<Line> lines(ToIntFunction<String> width) {
+        return lines(text, width);
+    }
+
+    public static List<Line> lines(String text, ToIntFunction<String> width) {
         List<Line> result = new ArrayList<>();
         int start = 0;
         while (start < text.length()) {

@@ -45,6 +45,8 @@ public class BookEditorTest {
         assert e.atX(wrapped.get(1), 116, s -> s.length() * 58) == 3;
         e.reset("a bc d");
         assert e.lines(s -> s.length() * 29).get(0).end == 4;
+        assert BookEditor.lines("a\nb\n", String::length).size() == 3;
+        assert e.text.equals("a bc d");
         System.out.println("BookEditor checks passed");
     }
 }

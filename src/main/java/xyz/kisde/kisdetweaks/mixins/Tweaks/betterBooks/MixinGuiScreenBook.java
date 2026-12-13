@@ -51,7 +51,9 @@ public abstract class MixinGuiScreenBook extends GuiScreen {
 
     @Unique private boolean kisdetweaks$allowed(String text) {
         // Preserve vanilla's page limits and its cursor-height allowance.
-        return text.length() < 256 && fontRenderer.getWordWrappedHeight(text + "\u00a70_", 118) <= 128;
+        return text.length() < 256
+                && BookEditor.lines(text, fontRenderer::getStringWidth).size() * fontRenderer.FONT_HEIGHT <= 128
+                && fontRenderer.getWordWrappedHeight(text + "\u00a70_", 118) <= 128;
     }
 
     @Inject(method = "keyTyped(CI)V", at = @At("HEAD"), cancellable = true)
