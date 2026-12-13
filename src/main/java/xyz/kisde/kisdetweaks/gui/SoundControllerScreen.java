@@ -21,6 +21,11 @@ public class SoundControllerScreen extends GuiScreen {
     private final List<ResourceLocation> sounds = new ArrayList<>();
     private GuiTextField search;
     private int scroll;
+    private final GuiScreen parent;
+
+    public SoundControllerScreen(GuiScreen parent) {
+        this.parent = parent;
+    }
 
     @Override public void initGui() {
         sounds.clear();
@@ -83,6 +88,10 @@ public class SoundControllerScreen extends GuiScreen {
     }
 
     @Override protected void keyTyped(char typedChar, int keyCode) throws IOException {
+        if (keyCode == 1) {
+            mc.displayGuiScreen(parent);
+            return;
+        }
         if (search.textboxKeyTyped(typedChar, keyCode)) { scroll = 0; return; }
         super.keyTyped(typedChar, keyCode);
     }

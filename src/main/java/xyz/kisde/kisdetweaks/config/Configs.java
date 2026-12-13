@@ -80,7 +80,8 @@ public class Configs {
         public static final StringListConfig SOUND_GAINS = new StringListConfig("soundGains", ImmutableList.of());
         public static final GenericButtonConfig SOUND_CONTROLLER_MENU = new GenericButtonConfig(
                 "soundControllerMenu", "Open", button -> {
-                    Minecraft.getMinecraft().displayGuiScreen(new SoundControllerScreen());
+                    Minecraft mc = Minecraft.getMinecraft();
+                    mc.displayGuiScreen(new SoundControllerScreen(mc.currentScreen));
                     return true;
                 }, "kisdetweaks.config.comment.soundcontrollermenu");
         public static final HotkeyedBooleanConfig ADDITIONAL_BLOCK_BREAKING_COOLDOWN = new HotkeyedBooleanConfig("additionalBlockBreakingCooldown", false,"");
