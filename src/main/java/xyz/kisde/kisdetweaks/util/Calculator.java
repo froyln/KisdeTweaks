@@ -46,7 +46,7 @@ public class Calculator {
                 x0 = evaluate(args[1]); y0 = evaluate(args[2]); z0 = evaluate(args[3]);
                 x = evaluate(args[4]); y = evaluate(args[5]); z = evaluate(args[6]);
             }
-            return format(Math.sqrt(Math.pow(x - x0, 2) + Math.pow(y - y0, 2) + Math.pow(z - z0, 2))) + " blocks";
+            return format(Math.hypot(Math.hypot(x - x0, y - y0), z - z0)) + " blocks";
         }
         return null;
     }
