@@ -44,8 +44,10 @@ public class DurabilityHudPositionScreen extends GuiScreen {
         int dx = Math.max(2 - bounds[0], Math.min(width - 2 - bounds[2], mouseX - lastX));
         int dy = Math.max(2 - bounds[1], Math.min(height - 2 - bounds[3], mouseY - lastY));
         String corner = Configs.Generic.DURABILITY_HUD_CORNER.getValue().getName();
-        Configs.Generic.DURABILITY_HUD_X_OFFSET.setIntegerValue(Configs.Generic.DURABILITY_HUD_X_OFFSET.getIntegerValue() + (corner.endsWith("left") ? dx : -dx));
-        Configs.Generic.DURABILITY_HUD_Y_OFFSET.setIntegerValue(Configs.Generic.DURABILITY_HUD_Y_OFFSET.getIntegerValue() + (corner.startsWith("top") ? dy : -dy));
+        if (dx != 0) Configs.Generic.DURABILITY_HUD_X_OFFSET.setIntegerValue(
+                corner.endsWith("left") ? bounds[0] + dx - 6 : width - 6 - bounds[2] - dx);
+        if (dy != 0) Configs.Generic.DURABILITY_HUD_Y_OFFSET.setIntegerValue(
+                corner.startsWith("top") ? bounds[1] + dy - 42 : height - 26 - bounds[3] - dy);
         lastX = mouseX;
         lastY = mouseY;
     }

@@ -68,16 +68,16 @@ public final class DurabilityViewer {
         }
 
         ScaledResolution resolution = new ScaledResolution(mc);
-        drawHud(mc);
+        drawHud(mc, false);
         if (!warningStack.isEmpty() && System.currentTimeMillis() - warningTime < 1200L) renderWarning(mc, resolution);
         else warningStack = ItemStack.EMPTY;
     }
 
     public static int[] renderPreview() {
-        return drawHud(Minecraft.getMinecraft());
+        return drawHud(Minecraft.getMinecraft(), true);
     }
 
-    private static int[] drawHud(Minecraft mc) {
+    private static int[] drawHud(Minecraft mc, boolean preview) {
         List<ItemStack> items = new ArrayList<>();
         if (mc.player != null) {
             items.add(mc.player.getHeldItemMainhand());
@@ -93,9 +93,7 @@ public final class DurabilityViewer {
         int edgeX = left ? 6 + xOffset : resolution.getScaledWidth() - 6 - xOffset;
         int y = top ? 6 + yOffset : resolution.getScaledHeight() - 24 - yOffset;
         if (top) y += 18;
-        int[] bounds = {edgeX, y, edgeX, y};
-        RenderHelper.enableGUIStandardItemLighting();
-        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
+        List<Row> rows = new ArrayList<>();
         for (ItemStack stack : items) {
             if (stack.isEmpty() || !stack.isItemStackDamageable()) continue;
             int maxDamage = stack.getMaxDamage();
@@ -108,12 +106,7 @@ public final class DurabilityViewer {
             else if (percent > Configs.Generic.DURABILITY_SHOW_DAMAGE_AT_PERCENT.getIntegerValue()) value = "-" + damage;
             else value = Integer.toString(remaining);
             int color = percent <= 10 ? 0xFFFF5555 : percent <= 25 ? 0xFFFFAA00 : percent <= 75 ? 0xFFFFFFFF : 0xFF55FF55;
-            y += top ? 18 : -18;
-            int iconX = left ? edgeX : edgeX - 16;
-            mc.getRenderItem().renderItemAndEffectIntoGUI(stack, iconX, y);
-            int textX = left ? edgeX + 18 : edgeX - 18 - mc.fontRenderer.getStringWidth(value);
-            mc.fontRenderer.drawStringWithShadow(value, textX, y + 4, color);
-            includeRow(bounds, iconX, textX, mc.fontRenderer.getStringWidth(value), y);
+            rows.add(new Row(stack, value, color));
         }
 
         if (Configs.Generic.DURABILITY_SHOW_EMPTY.getBooleanValue()) {
@@ -122,23 +115,40 @@ public final class DurabilityViewer {
                 NonNullList<ItemStack> inventory = mc.player.inventory.mainInventory;
                 for (ItemStack stack : inventory) if (stack.isEmpty()) emptySlots++;
             }
-            y += top ? 18 : -18;
+            rows.add(new Row(new ItemStack(Blocks.CHEST), Integer.toString(emptySlots), 0xFFFFFFFF));
+        }
+        int rowWidth = 0;
+        for (Row row : rows) rowWidth = Math.max(rowWidth, 18 + mc.fontRenderer.getStringWidth(row.value));
+        int firstY = y + (top ? 18 : -18);
+        int span = Math.max(0, rows.size() - 1) * 18;
+        int x = Math.max(2, Math.min(left ? edgeX : edgeX - rowWidth, resolution.getScaledWidth() - rowWidth - 2));
+        int start = Math.max(2, Math.min(top ? firstY : firstY - span, resolution.getScaledHeight() - span - 18));
+        edgeX = left ? x : x + rowWidth;
+        y = top ? start : start + span;
+        int[] bounds = {x, start, x + rowWidth, start + span + 16};
+        RenderHelper.enableGUIStandardItemLighting();
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
+        for (Row row : rows) {
             int iconX = left ? edgeX : edgeX - 16;
-            mc.getRenderItem().renderItemAndEffectIntoGUI(new ItemStack(Blocks.CHEST), iconX, y);
-            String slots = Integer.toString(emptySlots);
-            int textX = left ? edgeX + 18 : edgeX - 18 - mc.fontRenderer.getStringWidth(slots);
-            mc.fontRenderer.drawStringWithShadow(slots, textX, y + 4, 0xFFFFFFFF);
-            includeRow(bounds, iconX, textX, mc.fontRenderer.getStringWidth(slots), y);
+            mc.getRenderItem().renderItemAndEffectIntoGUI(row.stack, iconX, y);
+            int textX = left ? edgeX + 18 : edgeX - 18 - mc.fontRenderer.getStringWidth(row.value);
+            mc.fontRenderer.drawStringWithShadow(row.value, textX, y + 4, row.color);
+            y += top ? 18 : -18;
         }
         RenderHelper.disableStandardItemLighting();
         return bounds;
     }
 
-    private static void includeRow(int[] bounds, int iconX, int textX, int textWidth, int y) {
-        bounds[0] = Math.min(bounds[0], Math.min(iconX, textX));
-        bounds[1] = Math.min(bounds[1], y);
-        bounds[2] = Math.max(bounds[2], Math.max(iconX + 16, textX + textWidth));
-        bounds[3] = Math.max(bounds[3], y + 16);
+    private static final class Row {
+        final ItemStack stack;
+        final String value;
+        final int color;
+
+        Row(ItemStack stack, String value, int color) {
+            this.stack = stack;
+            this.value = value;
+            this.color = color;
+        }
     }
 
     private static boolean updateWarning(ItemStack stack, int slot) {
