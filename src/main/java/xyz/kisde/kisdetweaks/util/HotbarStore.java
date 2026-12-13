@@ -36,15 +36,19 @@ public final class HotbarStore {
             if (root == null || !root.hasKey("Version", 3) || root.getInteger("Version") != 1) {
                 throw new IllegalStateException("unsupported saved hotbar version");
             }
-            NBTTagList rows = root.getTagList("Rows", 10);
+            if (!root.hasKey("Rows", 9)) throw new IllegalStateException("missing saved hotbar rows");
+            NBTTagList rows = (NBTTagList) root.getTag("Rows");
+            if (rows.tagCount() > 0 && rows.getTagType() != 10) throw new IllegalStateException("invalid saved hotbar rows");
             if (rows.tagCount() > MAX_ROWS) throw new IllegalStateException("saved hotbar file exceeds 10000 rows");
             for (int i = 0; i < rows.tagCount(); i++) {
                 NBTTagList items = rows.getCompoundTagAt(i).getTagList("Items", 10);
+                if (items.tagCount() != 9) throw new IllegalStateException("invalid saved hotbar width");
                 NonNullList<ItemStack> row = NonNullList.withSize(9, ItemStack.EMPTY);
-                for (int j = 0; j < Math.min(9, items.tagCount()); j++) row.set(j, new ItemStack(items.getCompoundTagAt(j)));
+                for (int j = 0; j < 9; j++) row.set(j, new ItemStack(items.getCompoundTagAt(j)));
                 ROWS.add(row);
             }
         } catch (Exception e) {
+            ROWS.clear();
             failed = true;
             System.err.println("KisdeTweaks could not read saved hotbars; preserving the file: " + e.getMessage());
         }
