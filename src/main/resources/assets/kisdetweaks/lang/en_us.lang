@@ -366,3 +366,13 @@ kisdetweaks.disable_toggle.name.disablesneakslowdown=Disable Sneak Slowdown
 kisdetweaks.disable_toggle.comment.disablesneakslowdown=Keep normal movement input speed while sneaking.
 kisdetweaks.disable_toggle.name.disablewithersound=Mute Withers
 kisdetweaks.disable_toggle.comment.disablewithersound=Silence Wither sounds, including spawning and attacks.
+
+kisdetweaks.config.name.maxchatheight=Maximum Chat Height
+kisdetweaks.config.comment.maxchatheight=Maximum chat height in scaled pixels.
+kisdetweaks.config.name.maxchatwidth=Maximum Chat Width
+kisdetweaks.config.comment.maxchatwidth=Maximum chat width in scaled pixels. The default setting preserves the vanilla width.
+
+kisdetweaks.hotkey.name.dropinventory=Drop Inventory Stacks
+kisdetweaks.hotkey.comment.dropinventory=Drop all allowed stacks from unlocked hotbar and inventory slots using the Item Drop List.
+kisdetweaks.hotkey.name.stopelytraflying=Toggle Elytra Flight
+kisdetweaks.hotkey.comment.stopelytraflying=Toggle the local elytra flight state. The server can override this change.
