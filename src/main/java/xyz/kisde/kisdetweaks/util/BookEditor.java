@@ -82,7 +82,7 @@ public final class BookEditor {
                 if (text.charAt(end) == ' ') space = end;
                 end = next;
             }
-            if (end < text.length() && text.charAt(end) != '\n' && space > start) end = space;
+            if (end < text.length() && text.charAt(end) != '\n' && text.charAt(end) != ' ' && space > start) end = space;
             if (end == start && text.charAt(end) != '\n') end = text.offsetByCodePoints(end, 1);
             result.add(new Line(start, end));
             start = end;

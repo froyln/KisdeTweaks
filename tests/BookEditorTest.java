@@ -43,6 +43,8 @@ public class BookEditorTest {
         assert wrapped.get(0).end == 1;
         assert wrapped.get(1).start == 1 && wrapped.get(1).end == 3;
         assert e.atX(wrapped.get(1), 116, s -> s.length() * 58) == 3;
+        e.reset("a bc d");
+        assert e.lines(s -> s.length() * 29).get(0).end == 4;
         System.out.println("BookEditor checks passed");
     }
 }
