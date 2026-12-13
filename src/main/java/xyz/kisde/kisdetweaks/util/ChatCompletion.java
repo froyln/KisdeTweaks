@@ -158,6 +158,7 @@ public final class ChatCompletion {
         }
         if (applied || backwards) selected = Math.floorMod(selected + (backwards ? -1 : 1), suggestions.size());
         String value = suggestions.get(selected);
+        if (cycleStart == 0 && !value.startsWith("/")) value = "/" + value;
         String original = cycleInput == null ? input : cycleInput;
         if (value.length() > maxLength - (original.length() - (cycleEnd - cycleStart))) return null;
         cycleInput = original;

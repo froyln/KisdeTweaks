@@ -111,6 +111,13 @@ public class ChatCompletionTest {
         assert state.apply(false, 2) == null;
         state.receive(new String[]{"/a"}, false);
         assert "/a".equals(state.apply(false, 2));
+        state = new ChatCompletion();
+        state.update("/he suffix", 3, false);
+        state.request();
+        state.receive(new String[]{"help"}, false);
+        assert state.apply(false, 11) == null;
+        assert "/help suffix".equals(state.apply(false, 12));
+        assert state.cursor() == 5;
         System.out.println("ChatCompletionTest passed");
     }
 }
