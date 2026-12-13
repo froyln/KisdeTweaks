@@ -110,43 +110,35 @@ public final class ChatCompletion {
                     mode, caseSensitive, hiddenPrefix));
             return;
         }
-        if (calculator && input.startsWith("/calc ") && cursor >= 6) {
-            addLocal();
-            List<String> local = SuggestionMatching.filter(suggestions, token(), mode, caseSensitive, hiddenPrefix);
-            suggestions.clear();
-            suggestions.addAll(local);
-            return;
-        }
+        Set<String> candidates = new LinkedHashSet<>();
+        if (!calculator || !input.startsWith("/calc ") || cursor < 6) addCached(candidates);
+        addLocal(candidates);
+        suggestions.addAll(SuggestionMatching.filter(candidates, token(), mode, caseSensitive, hiddenPrefix));
+    }
+
+    private void addCached(Set<String> candidates) {
         List<String> broad = cache.get(query());
-        if (broad != null) suggestions.addAll(broad);
+        if (broad != null) candidates.addAll(broad);
         // Keep typed-prefix matches visible while the next server response is pending.
         int start = tokenStart();
         for (int end = prefix().length(); end >= start; end--) {
             List<String> cached = cache.get(prefix().substring(0, end));
             if (cached != null) {
-                for (String value : cached) add(value);
+                if (cached != broad) candidates.addAll(cached);
                 break;
             }
         }
-        addLocal();
-        List<String> filtered = SuggestionMatching.filter(suggestions, token(), mode, caseSensitive, hiddenPrefix);
-        suggestions.clear();
-        suggestions.addAll(filtered);
     }
 
-    private void addLocal() {
+    private void addLocal(Set<String> candidates) {
         if (!calculator) return;
         String prefix = prefix();
         if (prefix.startsWith("/") && prefix.indexOf(' ') < 0) {
-            add("/calc");
+            candidates.add("/calc");
         } else if (prefix.startsWith("/calc ") && prefix.indexOf(' ', 6) < 0) {
             for (String value : new String[] {"variables", "rates", "itemtosb", "sbtoitem",
-                    "itemtostack", "stacktoitem", "nether", "overworld", "dist"}) add(value);
+                    "itemtostack", "stacktoitem", "nether", "overworld", "dist"}) candidates.add(value);
         }
-    }
-
-    private void add(String value) {
-        if (!suggestions.contains(value)) suggestions.add(value);
     }
 
     public String apply(boolean backwards) {
