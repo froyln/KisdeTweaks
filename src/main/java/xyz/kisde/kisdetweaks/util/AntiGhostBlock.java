@@ -19,12 +19,12 @@ import xyz.kisde.kisdetweaks.config.Configs;
 
 public class AntiGhostBlock {
     public static void clearGBLeftWithMsg() {
-        clearLeftClick();
+        if (!tryClearLeftClick()) return;
         MessageUtils.printCustomActionbarMessage("kisdetweaks.message.clear_ghost_block");
     }
 
     public static void clearGBRightWithMsg() {
-        clearRightClick();
+        if (!tryClearRightClick()) return;
         MessageUtils.printCustomActionbarMessage("kisdetweaks.message.clear_ghost_block");
     }
 
@@ -40,12 +40,16 @@ public class AntiGhostBlock {
     }
 
     public static void clearLeftClick() {
+        tryClearLeftClick();
+    }
+
+    private static boolean tryClearLeftClick() {
         Minecraft minecraft = Minecraft.getMinecraft();
         EntityPlayerSP playerSP = minecraft.player;
         NetHandlerPlayClient client = minecraft.getConnection();
 
         if (client == null || playerSP == null) {
-            return;
+            return false;
         }
 
         BlockPos pos = playerSP.getPosition();
@@ -64,9 +68,14 @@ public class AntiGhostBlock {
             }
 
         }
+        return true;
     }
 
     public static void clearRightClick() {
+        tryClearRightClick();
+    }
+
+    private static boolean tryClearRightClick() {
         Minecraft minecraft = Minecraft.getMinecraft();
         EntityPlayerSP playerSP = minecraft.player;
         NetHandlerPlayClient client = minecraft.getConnection();
@@ -74,7 +83,7 @@ public class AntiGhostBlock {
         if (client == null || playerSP == null || minecraft.playerController == null
                 || playerSP.openContainer != playerSP.inventoryContainer
                 || !playerSP.inventory.getItemStack().isEmpty() || InventoryManager.busy()) {
-            return;
+            return false;
         }
 
         int swappedSlotMain = -1;
@@ -101,7 +110,8 @@ public class AntiGhostBlock {
         }
 
         try {
-            if (ItemWrap.notEmpty(playerSP.getHeldItemMainhand()) || ItemWrap.notEmpty(playerSP.getHeldItemOffhand())) return;
+            if (ItemWrap.notEmpty(playerSP.getHeldItemMainhand()) || ItemWrap.notEmpty(playerSP.getHeldItemOffhand())) return false;
+            boolean sent = false;
             BlockPos playerPos = playerSP.getPosition();
 
             int range = 4;
@@ -124,9 +134,11 @@ public class AntiGhostBlock {
                                 0,
                                 0);
                         client.sendPacket(packet);
+                        sent = true;
                     }
                 }
             }
+            return sent;
         } finally {
             // Restore the items the player was holding initially
             if (swappedSlotOff != -1) {
