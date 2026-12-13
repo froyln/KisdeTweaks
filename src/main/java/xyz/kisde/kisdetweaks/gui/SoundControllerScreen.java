@@ -33,6 +33,9 @@ public class SoundControllerScreen extends GuiScreen {
         Collections.sort(sounds, (a, b) -> a.toString().compareToIgnoreCase(b.toString()));
         String query = search == null ? "" : search.getText();
         search = new GuiTextField(0, fontRenderer, width / 2 - 150, 25, 300, 18);
+        int limit = Math.max(32, query.length());
+        for (ResourceLocation id : sounds) limit = Math.max(limit, id.toString().length());
+        search.setMaxStringLength(limit);
         search.setText(query);
         search.setFocused(true);
         setScroll(scroll);
