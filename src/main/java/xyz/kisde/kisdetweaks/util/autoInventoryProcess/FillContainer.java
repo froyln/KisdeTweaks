@@ -10,7 +10,12 @@ import net.minecraft.inventory.Container;
 import net.minecraft.inventory.Slot;
 import net.minecraft.network.play.server.SPacketOpenWindow;
 import xyz.kisde.kisdetweaks.config.Configs;
+import xyz.kisde.kisdetweaks.util.InventoryManager;
+import xyz.kisde.kisdetweaks.util.InventoryProfiles;
 import xyz.kisde.kisdetweaks.util.RefreshInventory;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 public class FillContainer {
     public static boolean fill(SPacketOpenWindow packetIn) {
@@ -25,13 +30,16 @@ public class FillContainer {
 
             Container container = ((GuiContainer)mc.currentScreen).inventorySlots;
 
-            for (int i = packetIn.getSlotCount(); i < packetIn.getSlotCount() + 36; i++) {
-                Slot slot = container.getSlot(i);
+            List<Slot> sources = container.inventorySlots.subList(packetIn.getSlotCount(), packetIn.getSlotCount() + 36)
+                    .stream().filter(slot -> slot.inventory == playerSP.inventory)
+                    .filter(slot -> !InventoryProfiles.locked(InventoryManager.playerIndex(slot)))
+                    .collect(Collectors.toList());
+            for (Slot slot : sources) {
                 if (!slot.getHasStack()) {
                     continue;
                 }
 
-                long counter = container.inventorySlots.subList(packetIn.getSlotCount(), packetIn.getSlotCount() + 36)
+                long counter = sources
                         .stream().filter(source -> InventoryUtils.areStacksEqual(slot.getStack(), source.getStack())).count();
 
                 if (counter > minLimit) {
@@ -44,8 +52,7 @@ public class FillContainer {
 
             if (bestSlot != null) {
                 int moved = 0;
-                for (int i = packetIn.getSlotCount(); i < packetIn.getSlotCount() + 36; i++) {
-                    Slot slot = container.getSlot(i);
+                for (Slot slot : sources) {
                     if (slot != bestSlot && InventoryUtils.areStacksEqual(slot.getStack(), bestSlot.getStack())) {
                         moved += moveStack(mc, playerSP, winID, slot);
                     }
