@@ -39,7 +39,7 @@ public class SoundControllerScreen extends GuiScreen {
             int left = width - 160, right = width - 35;
             drawString(fontRenderer, fontRenderer.trimStringToWidth(id.toString(), left - 18), 12, y + 4, 0xFFFFFF);
             drawRect(left, y + 4, right, y + 14, 0xFF404040);
-            int volume = (int) (SoundGains.get(Configs.Generic.SOUND_GAINS.getValue(), id.toString()) * 100);
+            int volume = Math.round(SoundGains.get(Configs.Generic.SOUND_GAINS.getValue(), id.toString()) * 100);
             drawRect(left, y + 4, left + (right - left) * volume / 100, y + 14, 0xFF55AA55);
             drawString(fontRenderer, volume + "%", right + 5, y + 4, 0xFFFFFF);
         }
