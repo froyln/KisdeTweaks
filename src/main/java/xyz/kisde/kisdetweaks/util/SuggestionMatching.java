@@ -15,7 +15,7 @@ public final class SuggestionMatching {
                                       boolean caseSensitive, String hiddenPrefix) {
         List<String> result = new ArrayList<>();
         for (String value : values) {
-            if (!hidden(value, hiddenPrefix) && rank(value, token, caseSensitive) <= mode.ordinal()) {
+            if (!hidden(value, hiddenPrefix, caseSensitive) && rank(value, token, caseSensitive) <= mode.ordinal()) {
                 result.add(value);
             }
         }
@@ -54,10 +54,11 @@ public final class SuggestionMatching {
         return 3;
     }
 
-    private static boolean hidden(String value, String prefix) {
+    private static boolean hidden(String value, String prefix, boolean caseSensitive) {
         if (prefix.isEmpty()) return false;
+        if (value.startsWith("\"") || value.startsWith("'")) value = value.substring(1);
         for (String component : value.split("[:/]")) {
-            if (component.startsWith(prefix)) return true;
+            if (component.regionMatches(!caseSensitive, 0, prefix, 0, prefix.length())) return true;
         }
         return false;
     }

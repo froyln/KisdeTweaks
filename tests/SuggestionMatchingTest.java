@@ -24,6 +24,8 @@ public class SuggestionMatchingTest {
         assert SuggestionMatching.rank("\"CustomName\":", "Cus", true) == 0;
 
         ChatStateTest.run();
+        assert SuggestionMatching.filter(Arrays.asList("\"CustomName\":", "pack:CustomName"),
+                "", Mode.STRICT, false, "custom").isEmpty();
         System.out.println("SuggestionMatchingTest passed");
     }
 
