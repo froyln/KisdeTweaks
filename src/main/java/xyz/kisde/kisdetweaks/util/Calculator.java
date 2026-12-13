@@ -24,7 +24,14 @@ public class Calculator {
         String[] args = input.trim().split("\\s+");
         String name = args[0].toLowerCase(java.util.Locale.ROOT);
         if (name.equals("variables")) return "stack=64, stack16=16, sb=1728, sb16=432, dub=3456, dub16=864, min=60, h=3600, x/y/z=player position, health=player health";
-        if (name.equals("rates") && args.length == 3) return format(evaluate(args[1]) * 3600.0 / evaluate(args[2])) + " items/hour";
+        if (name.equals("rates") && args.length == 3) {
+            double count = evaluate(args[1]);
+            double seconds = evaluate(args[2]);
+            if (seconds == 0) throw new IllegalArgumentException("Division by zero");
+            double scaled = count * 3600.0;
+            double rate = Double.isFinite(scaled) ? scaled / seconds : count / seconds * 3600.0;
+            return format(rate) + " items/hour";
+        }
         if (name.equals("itemtosb") && args.length == 2) return format(evaluate(args[1]) / 1728.0) + " shulker boxes";
         if (name.equals("sbtoitem") && args.length == 2) return format(evaluate(args[1]) * 1728.0) + " items";
         if (name.equals("itemtostack") && args.length == 2) return format(evaluate(args[1]) / 64.0) + " stacks";
