@@ -26,14 +26,23 @@ public final class InventoryProfiles {
         try {
             NBTTagCompound root = CompressedStreamTools.read(file());
             if (root == null || root.getInteger("Version") != 1) throw new IllegalStateException("Unknown inventory data version");
-            for (int index : root.getIntArray("Locked")) if (index >= 0 && index < 41) LOCKED.add(index);
-            NBTTagList profiles = root.getTagList("Profiles", 10);
+            if (!root.hasKey("Locked", 11) || !root.hasKey("Profiles", 9)) {
+                throw new IllegalStateException("Invalid inventory data");
+            }
+            for (int index : root.getIntArray("Locked")) {
+                if (index < 0 || index >= 41) throw new IllegalStateException("Invalid locked slot");
+                LOCKED.add(index);
+            }
+            NBTTagList profiles = (NBTTagList) root.getTag("Profiles");
+            if (profiles.tagCount() > 0 && profiles.getTagType() != 10) {
+                throw new IllegalStateException("Invalid profile list");
+            }
             if (profiles.tagCount() > 64) throw new IllegalStateException("Too many profiles");
             for (int i = 0; i < profiles.tagCount(); i++) {
                 NBTTagCompound tag = profiles.getCompoundTagAt(i);
                 String name = tag.getString("Name");
                 NBTTagList items = tag.getTagList("Items", 10);
-                if (name.isEmpty() || name.length() > 64 || items.tagCount() != GEAR_SLOTS.length) throw new IllegalStateException("Invalid profile");
+                if (name.isEmpty() || name.length() > 64 || PROFILES.containsKey(name) || items.tagCount() != GEAR_SLOTS.length) throw new IllegalStateException("Invalid profile");
                 List<ItemStack> gear = new ArrayList<>();
                 for (int j = 0; j < items.tagCount(); j++) gear.add(new ItemStack(items.getCompoundTagAt(j)));
                 PROFILES.put(name, gear);
