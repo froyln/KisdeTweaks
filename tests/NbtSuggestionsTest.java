@@ -72,6 +72,11 @@ public class NbtSuggestionsTest {
         state.update("/give @p stone 1 0 {", 20, false);
         assert state.suggestions().isEmpty();
         assert state.request() != null;
+        state.configure(Mode.STRICT, true, "", true);
+        text = "/give @p stone 1 0 {\"dis\":{Name:\"kept\"}}";
+        state.update(text, text.indexOf('"'), false);
+        state.select(state.suggestions().indexOf("\"display\":"));
+        assert state.apply(false).equals("/give @p stone 1 0 {\"display\":{Name:\"kept\"}}");
         System.out.println("NbtSuggestionsTest passed");
     }
 }

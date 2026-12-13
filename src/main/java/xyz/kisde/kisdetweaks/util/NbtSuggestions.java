@@ -196,6 +196,10 @@ public final class NbtSuggestions {
 
     private void keys(Tag schema, Set<String> used, int start, String token, char quote) {
         int end = limit;
+        if (start == limit && limit < text.length() && text.charAt(limit) == '"') {
+            quote = '"';
+            end++;
+        }
         if (quote != '\0') {
             // Only consume the rest of this key, preserving the following value and braces.
             while (end < text.length() && text.charAt(end) != quote
