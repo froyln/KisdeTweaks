@@ -78,8 +78,9 @@ public final class HotbarStore {
 
     public static void loadToPlayer(int index) {
         load();
-        NonNullList<ItemStack> row = ROWS.get(index);
         Minecraft mc = Minecraft.getMinecraft();
+        if (failed || mc.player == null || mc.playerController == null || !mc.playerController.isInCreativeMode()) return;
+        NonNullList<ItemStack> row = ROWS.get(index);
         for (int i = 0; i < 9; i++) {
             ItemStack stack = row.get(i).copy();
             mc.player.inventory.setInventorySlotContents(i, stack);
