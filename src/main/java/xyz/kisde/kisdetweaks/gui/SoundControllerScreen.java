@@ -49,7 +49,7 @@ public class SoundControllerScreen extends GuiScreen {
         for (ResourceLocation id : sounds) {
             if (!matches(id)) continue;
             int y = 50 + row++ * 18 - scroll;
-            if (y < 42 || y > height - 20) continue;
+            if (!rowVisible(y)) continue;
             int left = width - 160, right = width - 35;
             drawString(fontRenderer, fontRenderer.trimStringToWidth(id.toString(), left - 18), 12, y + 4, 0xFFFFFF);
             drawRect(left, y + 4, right, y + 14, 0xFF404040);
@@ -67,8 +67,16 @@ public class SoundControllerScreen extends GuiScreen {
         if (wheel != 0) setScroll(scroll - Integer.signum(wheel) * 54);
     }
 
+    private int rowCapacity() {
+        return Math.max(0, (height - 50 - 12) / 18);
+    }
+
+    private boolean rowVisible(int y) {
+        return y >= 50 && y < 50 + rowCapacity() * 18;
+    }
+
     private void setScroll(int offset) {
-        int maxScroll = Math.max(0, visibleCount() * 18 - (height - 70));
+        int maxScroll = Math.max(0, visibleCount() - rowCapacity()) * 18;
         scroll = Math.max(0, Math.min(maxScroll, offset));
     }
 
@@ -77,7 +85,7 @@ public class SoundControllerScreen extends GuiScreen {
         if (mouseButton == 0 && mouseY >= 46 && mouseY < height - 6) {
             int target = Math.floorDiv(mouseY - 50 + scroll, 18);
             int rowY = 50 + target * 18 - scroll;
-            if (rowY < 42 || rowY > height - 20 || mouseY < rowY + 4 || mouseY >= rowY + 14) return;
+            if (!rowVisible(rowY) || mouseY < rowY + 4 || mouseY >= rowY + 14) return;
             int index = 0;
             for (ResourceLocation id : sounds) {
                 if (!matches(id)) continue;
