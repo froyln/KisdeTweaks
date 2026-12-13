@@ -45,7 +45,7 @@ public final class InventoryProfiles {
             InventoryManager.message("Cannot read inventory profiles; original file preserved: " + e.getMessage());
         }
     }
-    public static boolean locked(int index) { load(); return LOCKED.contains(index); }
+    public static boolean locked(int index) { load(); return failed || LOCKED.contains(index); }
     public static void toggleLock(int index) { setLocked(index,!locked(index)); }
     public static void setLocked(int index,boolean locked) {
         load();
