@@ -102,6 +102,15 @@ public class ChatCompletionTest {
         state.move(1);
         state.receive(new String[]{"/a0", "/a1", "/a2"}, false);
         assert "/a2".equals(state.apply(false));
+        state = new ChatCompletion();
+        state.update("/", 1, false);
+        state.request();
+        state.receive(new String[]{"/apple"}, false);
+        state.update("/a", 2, false);
+        assert "/a".equals(state.request());
+        assert state.apply(false, 2) == null;
+        state.receive(new String[]{"/a"}, false);
+        assert "/a".equals(state.apply(false, 2));
         System.out.println("ChatCompletionTest passed");
     }
 }
