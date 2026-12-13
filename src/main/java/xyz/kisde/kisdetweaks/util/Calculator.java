@@ -23,7 +23,9 @@ public class Calculator {
     public static String command(String input) {
         String[] args = input.trim().split("\\s+");
         String name = args[0].toLowerCase(java.util.Locale.ROOT);
-        if (name.equals("variables")) return "stack=64, stack16=16, sb=1728, sb16=432, dub=3456, dub16=864, min=60, h=3600, x/y/z=player position, health=player health";
+        if (name.equals("variables")) return "stack=64, stack64=64, stack16=16, stack1=1, "
+                + "sb=1728, sb64=1728, sb16=432, sb1=27, dub=3456, dub64=3456, dub16=864, dub1=54, "
+                + "min=60, h=3600, pi=" + Math.PI + ", e=" + Math.E + ", x/y/z=player position, health=player health";
         if (name.equals("rates") && args.length == 3) {
             double count = evaluate(args[1]);
             double seconds = evaluate(args[2]);
