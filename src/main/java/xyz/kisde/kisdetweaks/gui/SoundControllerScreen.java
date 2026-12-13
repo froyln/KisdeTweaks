@@ -1,6 +1,8 @@
 package xyz.kisde.kisdetweaks.gui;
 
 import com.google.common.collect.ImmutableList;
+import fi.dy.masa.malilib.registry.Registry;
+import xyz.kisde.kisdetweaks.Reference;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.util.ResourceLocation;
@@ -93,6 +95,10 @@ public class SoundControllerScreen extends GuiScreen {
         int count = 0;
         for (ResourceLocation id : sounds) if (matches(id)) count++;
         return count;
+    }
+
+    @Override public void onGuiClosed() {
+        Registry.CONFIG_MANAGER.saveConfigsIfChanged(Reference.MOD_INFO);
     }
 
     private void setGain(ResourceLocation id, float gain) {
