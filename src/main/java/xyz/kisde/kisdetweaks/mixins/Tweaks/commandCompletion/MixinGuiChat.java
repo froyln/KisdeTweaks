@@ -119,7 +119,9 @@ public abstract class MixinGuiChat {
             int color = index == kisdetweaks$completion.selected() ? 0xE0606070 : 0xC0202020;
             GuiChat.drawRect(4, y, Math.min(width - 4, 224), y + 12, color);
             Minecraft.getMinecraft().fontRenderer.drawStringWithShadow(
-                    kisdetweaks$completion.label(index), 8, y + 2, 0xFFFFFF);
+                    Minecraft.getMinecraft().fontRenderer.trimStringToWidth(
+                            kisdetweaks$completion.label(index), Math.min(width - 4, 224) - 12),
+                    8, y + 2, 0xFFFFFF);
         }
     }
 
