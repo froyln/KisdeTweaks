@@ -35,7 +35,7 @@ public abstract class MixinPlayerControllerMP {
     )
     private void cancelDamage(BlockPos posBlock, EnumFacing directionFacing, CallbackInfoReturnable<Boolean> cir) {
         if (DisableToggle.DISABLE_BLOCK_HIT.getBooleanValue() && BlockBlackListHelper.checkBlackListed(posBlock)) {
-            cir.setReturnValue(true);
+            cir.setReturnValue(false);
         }
     }
 

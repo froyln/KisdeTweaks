@@ -30,7 +30,7 @@ public abstract class MixinPlayerControllerMP {
     )
     private void cancelDamage(BlockPos posBlock, EnumFacing directionFacing, CallbackInfoReturnable<Boolean> cir) {
         if (TweaksToggle.PERIMETER_WALL_HELPER.getBooleanValue() && BlockBlackListHelper.checkTopBlockBlackListed(posBlock)) {
-            cir.setReturnValue(true);
+            cir.setReturnValue(false);
         }
     }
 }
