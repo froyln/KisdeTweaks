@@ -106,7 +106,8 @@ final class NbtSchemas {
                 + "llama_spit|shulker_bullet|boat|minecart|chest_minecart|furnace_minecart|hopper_minecart|tnt_minecart|"
                 + "spawner_minecart|commandblock_minecart|evocation_fangs|").contains("|" + id + "|");
         Tag result = nonliving ? copy(ENTITY) : copy(ENTITY, LIVING);
-        if (id.isEmpty() || isAnimal(id)) result.fields("int", "Age", "ForcedAge", "InLove");
+        if (id.isEmpty() || isAnimal(id) || id.equals("villager")) result.fields("int", "Age", "ForcedAge");
+        if (id.isEmpty() || isAnimal(id)) result.fields("int", "InLove");
         if (id.isEmpty() || id.equals("armor_stand")) {
             Tag pose = compound();
             for (String part : new String[] {"Head", "Body", "LeftArm", "RightArm", "LeftLeg", "RightLeg"}) pose.put(part, list(FLOAT));
@@ -207,7 +208,7 @@ final class NbtSchemas {
     }
 
     private static boolean isAnimal(String id) {
-        return ("|pig|sheep|cow|mooshroom|chicken|rabbit|wolf|ocelot|parrot|horse|donkey|mule|llama|polar_bear|")
+        return ("|pig|sheep|cow|mooshroom|chicken|rabbit|wolf|ocelot|parrot|horse|zombie_horse|skeleton_horse|donkey|mule|llama|polar_bear|")
                 .contains("|" + id + "|");
     }
 

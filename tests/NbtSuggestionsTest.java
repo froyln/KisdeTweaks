@@ -84,6 +84,9 @@ public class NbtSuggestionsTest {
         assert atEnd("/setblock ~ ~ ~ trapped_chest 0 replace {").candidates.containsKey("Items:");
         assert atEnd("/summon husk ~ ~ ~ {").candidates.containsKey("IsBaby:");
         assert !atEnd("/summon zombie_horse ~ ~ ~ {").candidates.containsKey("CanBreakDoors:");
+        assert atEnd("/summon villager ~ ~ ~ {").candidates.containsKey("Age:");
+        assert !atEnd("/summon villager ~ ~ ~ {").candidates.containsKey("InLove:");
+        assert atEnd("/summon skeleton_horse ~ ~ ~ {").candidates.containsKey("ForcedAge:");
         System.out.println("NbtSuggestionsTest passed");
     }
 }
