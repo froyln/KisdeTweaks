@@ -4,14 +4,23 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.world.storage.WorldInfo;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import xyz.kisde.kisdetweaks.config.Configs;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
+import xyz.kisde.kisdetweaks.util.StoredWorldTime;
 
 @Mixin(WorldInfo.class)
-public abstract class MixinWorldInfo {
+public abstract class MixinWorldInfo implements StoredWorldTime {
+    @Shadow private long worldTime;
+
+    @Override
+    public long kisdetweaks$getStoredTime() {
+        return this.worldTime;
+    }
+
     @Inject(
             method = "getWorldTime",
             at = @At("HEAD"),
