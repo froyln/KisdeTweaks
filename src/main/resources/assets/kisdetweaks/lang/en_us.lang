@@ -334,6 +334,8 @@ kisdetweaks.config.comment.malilibhotkeyrecovery=Automatically reconcile lost ke
 
 kisdetweaks.config.name.itemscrollercraftingfix=Item Scroller Inventory Crafting Fix
 kisdetweaks.config.comment.itemscrollercraftingfix=Use recipes saved at a crafting table in the inventory crafting grid when they fit and produce the same result.
+kisdetweaks.config.name.itemscrollermasscraftingfix=Item Scroller Mass Crafting Fix
+kisdetweaks.config.comment.itemscrollermasscraftingfix=Prevent Item Scroller mass crafting from crafting wrong fallback recipes, fix cursor clearing, and pause until server inventory resyncs complete.
 kisdetweaks.config.name.tweakeroocomparatorplacementfix=Tweakeroo Comparator Placement Fix
 kisdetweaks.config.comment.tweakeroocomparatorplacementfix=Allow comparator rotation with Tweakeroo reverse and flexible placement. Requires Tweakeroo Carpet Accurate Placement Protocol and the server accurateBlockPlacement rule.
 

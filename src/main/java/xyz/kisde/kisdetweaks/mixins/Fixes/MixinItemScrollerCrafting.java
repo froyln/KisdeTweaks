@@ -11,13 +11,66 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import xyz.kisde.kisdetweaks.config.Configs;
+import xyz.kisde.kisdetweaks.util.ItemScrollerMassCrafting;
 import xyz.kisde.kisdetweaks.util.StoredCraftingRecipe;
 
 @Pseudo
 @Mixin(targets = "fi.dy.masa.itemscroller.util.InventoryUtils", remap = false)
 public abstract class MixinItemScrollerCrafting {
+    @Inject(method = "tryClearCursor", at = @At("HEAD"), cancellable = true, require = 0)
+    private static void kisdetweaks$fixTryClearCursor(GuiContainer gui, Minecraft mc, CallbackInfo ci) {
+        if (Configs.Fixes.ITEM_SCROLLER_MASS_CRAFTING_FIX.getBooleanValue()) {
+            ItemScrollerMassCrafting.clearCursor(gui, mc);
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "tryMoveItemsToCraftingGridSlots", at = @At("HEAD"), cancellable = true, require = 0)
+    private static void kisdetweaks$safeTryMoveItemsToCraftingGridSlots(@Coerce Object recipe,
+            Slot output, GuiContainer gui, boolean fillStacks, CallbackInfoReturnable<Boolean> cir) {
+        if (Configs.Fixes.ITEM_SCROLLER_MASS_CRAFTING_FIX.getBooleanValue()) {
+            boolean ready = ItemScrollerMassCrafting.tryMoveItemsToCraftingGridSlots(
+                    (StoredCraftingRecipe) recipe, output, gui, fillStacks, false, Minecraft.getMinecraft());
+            cir.setReturnValue(ready);
+        }
+    }
+
+    @Inject(method = "dropStacksWhileHasItem", at = @At("HEAD"), cancellable = true, require = 0)
+    private static void kisdetweaks$safeDropStacksWhileHasItem(GuiContainer gui, int slotNum,
+            ItemStack stackReference, CallbackInfo ci) {
+        if (Configs.Fixes.ITEM_SCROLLER_MASS_CRAFTING_FIX.getBooleanValue()
+                && ItemScrollerMassCrafting.dropStacksWhileHasItem(gui, slotNum, stackReference, Minecraft.getMinecraft())) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "craftAsManyItemsAsPossible", at = @At("HEAD"), cancellable = true, require = 0)
+    private static void kisdetweaks$safeCraftAsManyItemsAsPossible(@Coerce Object recipe,
+            Slot output, GuiContainer gui, CallbackInfo ci) {
+        if (Configs.Fixes.ITEM_SCROLLER_MASS_CRAFTING_FIX.getBooleanValue()
+                && ItemScrollerMassCrafting.craftAsManyItemsAsPossible(
+                        (StoredCraftingRecipe) recipe, output, gui, Minecraft.getMinecraft())) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "handleRecipeClick", require = 0, cancellable = true,
+            at = @At(value = "INVOKE",
+                    target = "Lfi/dy/masa/itemscroller/recipes/CraftingHandler;getFirstCraftingOutputSlotForGui(Lbmg;)Lagr;"))
+    private static void kisdetweaks$safeHandleRecipeRightClick(GuiContainer gui, Minecraft mc,
+            @Coerce Object recipes, int index, boolean isLeftClick, boolean isRightClick,
+            boolean isMiddleClick, boolean isShiftDown, CallbackInfo ci) {
+        if (Configs.Fixes.ITEM_SCROLLER_MASS_CRAFTING_FIX.getBooleanValue()
+                && ItemScrollerMassCrafting.handleRecipeRightClick(gui, mc, recipes, index, isShiftDown)) {
+            ci.cancel();
+        }
+    }
+
     @Redirect(method = "tryMoveItemsToCraftingGridSlots", require = 0, at = @At(value = "INVOKE",
             target = "Lfi/dy/masa/itemscroller/recipes/CraftingRecipe;getRecipeLength()I"))
     private static int kisdetweaks$inventoryRecipeLength(@Coerce Object recipe, @Coerce Object original,

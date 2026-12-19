@@ -41,6 +41,10 @@ Enable **Fixes → Fast Placement Orientation Fix** on a Carpet server with `acc
 
 Enabled by default under **Fixes**. In the player inventory, hover over a slot and press your Minecraft **Swap Item In Hands** binding to move the item to the offhand. Keyboard and mouse bindings are supported. The cursor must be empty; containers and the creative inventory are excluded. With **Hotbar Hotkeys Fix** enabled, a conflicting hotbar binding takes priority.
 
+### Item Scroller Mass Crafting Fix
+
+Enabled by default under **Fixes**. When Item Scroller is installed, mass crafting and related recipe-crafting paths verify the crafting grid contents and resolved recipe result before every craft, use single-craft throws on crafting output slots to prevent Carpet Ctrl+Q fallback-recipe loops (such as crafting droppers instead of dispensers), avoid partial grid fills when ingredients are missing, fix Item Scroller's cursor clearing to inspect the carried stack instead of the selected hotbar slot, and pause after rejected server transactions until the server sends a window resync. Item Scroller remains optional.
+
 ### Inventory Tools
 
 Inventory and chest/shulker screens have 10-pixel sorting icons **inside their inventory headers**: regular sort, group in columns, group in rows. Container screens also have directional transfer arrows: the upper arrow moves items to the player and the lower arrow moves them to the container. Enable **Sort Buttons on Both Sides** for a second set of sort controls on the player side. The upper-left settings button opens gear profiles and inventory tools; options are at **End → Generic**. Disable **Inventory Buttons** to hide the controls.

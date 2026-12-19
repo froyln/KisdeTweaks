@@ -42,6 +42,7 @@ public class InventoryManagerTest {
     static class ToolbarScreen extends MixinInventoryTools implements GuiContainerAccessor {
         public boolean kisdetweaks$checkHotbarKeys(int key) { return false; }
         public Slot kisdetweaks$getSlotAtPosition(int x,int y) { return player.inventoryContainer.getSlot(9); }
+        public void kisdetweaks$handleMouseClick(Slot slotIn,int slotId,int mouseButton,ClickType type) {}
         public Slot kisdetweaks$getHoveredSlot() { return player.inventoryContainer.getSlot(9); }
         public Container kisdetweaks$getInventorySlots() { return player.inventoryContainer; }
     }

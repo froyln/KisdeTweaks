@@ -16,6 +16,7 @@
     "Fixes.MixinTweakerooPlacement",
     "Fixes.MixinItemScrollerRecipe",
     "Fixes.MixinItemScrollerCrafting",
+    "Fixes.MixinItemScrollerKeybindCallbacks",
     "Fixes.MixinBlockRedstoneWire",
     "Accessors.BlockAccessor",
     "Accessors.BlocksAccessor",
