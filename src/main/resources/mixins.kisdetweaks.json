@@ -14,6 +14,7 @@
     "Fixes.MixinInventoryTools",
     "Fixes.MixinInventoryTransactions",
     "Fixes.MixinTweakerooPlacement",
+    "Fixes.MixinTweakerooFreeCameraHud",
     "Fixes.MixinItemScrollerRecipe",
     "Fixes.MixinItemScrollerCrafting",
     "Fixes.MixinItemScrollerKeybindCallbacks",

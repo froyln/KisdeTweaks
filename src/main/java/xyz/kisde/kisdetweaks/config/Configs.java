@@ -223,11 +223,13 @@ public class Configs {
         public static final BooleanConfig ITEM_SCROLLER_CRAFTING_FIX = new BooleanConfig("itemScrollerCraftingFix", false);
         public static final BooleanConfig ITEM_SCROLLER_MASS_CRAFTING_FIX = new BooleanConfig("itemScrollerMassCraftingFix", true);
         public static final BooleanConfig TWEAKEROO_COMPARATOR_PLACEMENT_FIX = new BooleanConfig("tweakerooComparatorPlacementFix", false);
+        public static final BooleanConfig TWEAKEROO_FREE_CAMERA_HUD_FIX = new BooleanConfig("tweakerooFreeCameraHudFix", true);
         public static final BooleanConfig FAST_OBSERVER_PLACEMENT_FIX = new BooleanConfig("fastObserverPlacementFix", false);
         public static final BooleanConfig HOTBAR_HOTKEYS_FIX = new BooleanConfig("hotbarHotkeysFix", true);
         public static final BooleanConfig OPTIFINE_REDSTONE_COLORS = new BooleanConfig("optifineRedstoneColors", true);
         public static final ImmutableList<ConfigOption<?>> OPTIONS = ImmutableList.of(MALILIB_MENU_HOTKEY_FIX, MALILIB_HOTKEY_RECOVERY, INVENTORY_OFFHAND_SWAP_FIX, HOTBAR_HOTKEYS_FIX, OPTIFINE_REDSTONE_COLORS, FAST_OBSERVER_PLACEMENT_FIX,
-                ITEM_SCROLLER_CRAFTING_FIX, ITEM_SCROLLER_MASS_CRAFTING_FIX, TWEAKEROO_COMPARATOR_PLACEMENT_FIX);
+                ITEM_SCROLLER_CRAFTING_FIX, ITEM_SCROLLER_MASS_CRAFTING_FIX, TWEAKEROO_COMPARATOR_PLACEMENT_FIX,
+                TWEAKEROO_FREE_CAMERA_HUD_FIX);
     }
 
     public static class Optimizations {

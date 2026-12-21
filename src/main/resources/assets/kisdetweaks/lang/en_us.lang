@@ -338,6 +338,8 @@ kisdetweaks.config.name.itemscrollermasscraftingfix=Item Scroller Mass Crafting 
 kisdetweaks.config.comment.itemscrollermasscraftingfix=Prevent Item Scroller mass crafting from crafting wrong fallback recipes, fix cursor clearing, and pause until server inventory resyncs complete.
 kisdetweaks.config.name.tweakeroocomparatorplacementfix=Tweakeroo Comparator Placement Fix
 kisdetweaks.config.comment.tweakeroocomparatorplacementfix=Allow comparator rotation with Tweakeroo reverse and flexible placement. Requires Tweakeroo Carpet Accurate Placement Protocol and the server accurateBlockPlacement rule.
+kisdetweaks.config.name.tweakeroofreecamerahudfix=Tweakeroo Free Camera HUD Fix
+kisdetweaks.config.comment.tweakeroofreecamerahudfix=Keep the real player's hotbar, offhand, hearts, hunger, armor, air, and mount health live while in Tweakeroo Free Camera.
 
 kisdetweaks.feature_toggle.name.entityculling=Cull Hidden Item Frames
 kisdetweaks.feature_toggle.comment.entityculling=Skip rendering item frames outside the player's line of sight.

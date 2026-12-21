@@ -45,6 +45,10 @@ Enabled by default under **Fixes**. In the player inventory, hover over a slot a
 
 Enabled by default under **Fixes**. When Item Scroller is installed, mass crafting and related recipe-crafting paths verify the crafting grid contents and resolved recipe result before every craft, use single-craft throws on crafting output slots to prevent Carpet Ctrl+Q fallback-recipe loops (such as crafting droppers instead of dispensers), avoid partial grid fills when ingredients are missing, fix Item Scroller's cursor clearing to inspect the carried stack instead of the selected hotbar slot, and pause after rejected server transactions until the server sends a window resync. Item Scroller remains optional.
 
+### Tweakeroo Free Camera HUD Fix
+
+Enabled by default under **Fixes**. While in Tweakeroo Free Camera (including when Free Camera player movement is off), the HUD keeps showing the real player's live hotbar, offhand, hearts, hunger, armor, absorption, status tints, underwater air check, and mount health instead of `CameraEntity`'s static defaults and empty inventory. The F3 crosshair stays aligned with the free camera, vanilla spectator mode is unchanged, and Tweakeroo remains optional.
+
 ### Inventory Tools
 
 Inventory and chest/shulker screens have 10-pixel sorting icons **inside their inventory headers**: regular sort, group in columns, group in rows. Container screens also have directional transfer arrows: the upper arrow moves items to the player and the lower arrow moves them to the container. Enable **Sort Buttons on Both Sides** for a second set of sort controls on the player side. The upper-left settings button opens gear profiles and inventory tools; options are at **End → Generic**. Disable **Inventory Buttons** to hide the controls.
