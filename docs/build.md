@@ -10,4 +10,4 @@ Use JDK 25:
 
 The mod is written to `build/libs/kisdetweaks-ornithe-1.12.2-<version>.jar`.
 
-`./gradlew check` runs every test in `tests/`. The Litematica fixture test needs `python3`.
+`./gradlew check` runs every test in `tests/`. The Litematica fixture test needs `python3`. The native input test needs `xvfb-run` and is skipped without it, because it presses keys on the display it runs on.

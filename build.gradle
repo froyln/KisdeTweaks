@@ -95,7 +95,7 @@ tasks.register('litematicaFixtures', Exec) {
     commandLine 'python3', 'scripts/generate-litematica-fixtures.py', fixtures
 }
 
-fileTree('tests').matching { include '*Test.java' }.files*.name*.replace('.java', '').sort().each { name ->
+fileTree('tests').matching { include '*Test.java'; exclude 'NativeInputStateTest.java' }.files*.name*.replace('.java', '').sort().each { name ->
     def check = tasks.register("run${name}", JavaExec) {
         dependsOn openMinecraft
         classpath = files(openMinecraft) + sourceSets.test.runtimeClasspath
@@ -110,6 +110,18 @@ tasks.named('runLitematicaFixturesTest') {
     dependsOn 'litematicaFixtures'
     args layout.buildDirectory.dir('tests/fixtures').get().asFile
 }
+// This test presses keys, so it only ever runs on a virtual display
+def xvfb = System.getenv('PATH').split(File.pathSeparator).collect { new File(it, 'xvfb-run') }.find { it.canExecute() }
+def nativeInput = tasks.register('runNativeInputStateTest', Exec) {
+    dependsOn 'testClasses'
+    onlyIf('xvfb-run is installed') { xvfb != null }
+    def testClasspath = sourceSets.test.runtimeClasspath
+    def java = new File(System.getProperty('java.home'), 'bin/java').path
+    environment.remove('WAYLAND_DISPLAY')
+    executable = xvfb ?: 'xvfb-run'
+    doFirst { args '-a', java, '-ea', '-cp', testClasspath.asPath, 'NativeInputStateTest' }
+}
+tasks.named('check') { dependsOn nativeInput }
 tasks.named('test') { enabled = false }
 
 jar { from('LICENSE') }
