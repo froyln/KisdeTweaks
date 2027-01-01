@@ -12,10 +12,15 @@ import malilib.config.value.BlackWhiteList;
 import malilib.util.restriction.UsageRestriction;
 
 public class EntityUtils {
-    public static boolean checkEntityBlackList(String name) {
-        String[] s = name.split("\\.");
-
-        return Configs.Generic.ENTITY_HIT_LIST.getValuesAsString().contains(s[s.length-1]);
+    /**
+     * The list takes entity ids, and class names such as EntityEnderCrystal like in earlier versions. The classes have
+     * other names in the running game, so the class name is made from the entity's old id.
+     */
+    public static boolean isHitDisabled(Entity entity) {
+        Identifier id = Entities.getKey(entity);
+        if (id == null) return false;
+        List<String> list = Configs.Generic.ENTITY_HIT_LIST.getValue();
+        return list.contains(id.toString()) || list.contains(id.getPath()) || list.contains("Entity" + Entities.getName(id));
     }
 
     //not used yet

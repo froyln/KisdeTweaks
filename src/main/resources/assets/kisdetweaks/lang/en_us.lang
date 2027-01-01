@@ -48,7 +48,7 @@ kisdetweaks.config.comment.customtitle=Change the game title to whatever you wan
 kisdetweaks.config.comment.clienttime=The client time you want to override, in gametick.
 kisdetweaks.config.comment.perimeterwalllist=Block blacklist that get checked on the highest y value.
 kisdetweaks.config.comment.blockhitlist=Block list that you want to black/white list.
-kisdetweaks.config.comment.entityhitlist=Entity list that you want to black list, now it uses class name.
+kisdetweaks.config.comment.entityhitlist=Entities that you cannot hit while Disable Entity Hit is on. Use entity ids, for example minecraft:ender_crystal.
 
 kisdetweaks.feature_toggle.name.autofish=Auto Fish
 kisdetweaks.feature_toggle.name.autorespawn=Auto Respawn
