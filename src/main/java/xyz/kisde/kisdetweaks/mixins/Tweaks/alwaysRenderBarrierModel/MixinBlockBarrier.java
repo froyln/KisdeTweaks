@@ -1,21 +1,21 @@
 package xyz.kisde.kisdetweaks.mixins.Tweaks.alwaysRenderBarrierModel;
 
+import net.minecraft.block.BarrierBlock;
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockBarrier;
 import net.minecraft.block.material.Material;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.util.BlockRenderLayer;
-import net.minecraft.util.EnumBlockRenderType;
-import net.minecraft.util.EnumFacing;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.client.render.block.BlockLayer;
+import net.minecraft.client.render.block.RenderType;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.IBlockAccess;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.WorldView;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
 
-@Mixin(BlockBarrier.class)
+@Mixin(BarrierBlock.class)
 public abstract class MixinBlockBarrier extends Block {
     protected MixinBlockBarrier(Material materialIn) {
         super(materialIn);
@@ -26,19 +26,19 @@ public abstract class MixinBlockBarrier extends Block {
             at = @At("HEAD"),
             cancellable = true
     )
-    private void renderBarrierModel(IBlockState state, CallbackInfoReturnable<EnumBlockRenderType> cir) {
+    private void renderBarrierModel(BlockState state, CallbackInfoReturnable<RenderType> cir) {
         if (TweaksToggle.ALWAYS_RENDER_BARRIER_MODEL.getBooleanValue()) {
-            cir.setReturnValue(EnumBlockRenderType.MODEL);
+            cir.setReturnValue(RenderType.MODEL);
         }
     }
 
     @Override
-    public BlockRenderLayer getRenderLayer() {
-        return BlockRenderLayer.TRANSLUCENT;
+    public BlockLayer getRenderLayer() {
+        return BlockLayer.TRANSLUCENT;
     }
 
     @Override
-    public boolean shouldSideBeRendered(IBlockState blockState, IBlockAccess blockAccess, BlockPos pos, EnumFacing side) {
-        return (blockAccess.getBlockState(pos.offset(side)).getBlock() instanceof BlockBarrier) || super.shouldSideBeRendered(blockState, blockAccess, pos, side);
+    public boolean shouldRenderFace(BlockState blockState, WorldView blockAccess, BlockPos pos, Direction side) {
+        return (blockAccess.getBlockState(pos.offset(side)).getBlock() instanceof BarrierBlock) || super.shouldRenderFace(blockState, blockAccess, pos, side);
     }
 }

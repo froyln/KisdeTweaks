@@ -1,9 +1,8 @@
 package xyz.kisde.kisdetweaks.mixins.Tweaks.alwaysRenderStructureVoidModel;
 
-import net.minecraft.block.BlockStructureVoid;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.client.renderer.BlockRendererDispatcher;
-import net.minecraft.init.Blocks;
+import net.minecraft.block.StructureVoidBlock;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.client.render.block.BlockRenderDispatcher;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -11,18 +10,18 @@ import xyz.kisde.kisdetweaks.block.BlockFakeSV;
 import xyz.kisde.kisdetweaks.block.FakeBlocks;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
 
-@Mixin(BlockRendererDispatcher.class)
+@Mixin(BlockRenderDispatcher.class)
 public abstract class MixinBlockRenderDispatcher {
     @ModifyArg(
-            method = "getModelForState",
+            method = "getModel",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/renderer/BlockModelShapes;getModelForState(Lnet/minecraft/block/state/IBlockState;)Lnet/minecraft/client/renderer/block/model/IBakedModel;"
+                    target = "Lnet/minecraft/client/render/block/BlockModelShaper;getModel(Lnet/minecraft/block/state/BlockState;)Lnet/minecraft/client/resource/model/BakedModel;"
             )
     )
-    private IBlockState overrideStructureVoid(IBlockState state) {
-        if (TweaksToggle.ALWAYS_RENDER_STRUCTURE_VOID_MODEL.getBooleanValue() && state.getBlock() instanceof BlockStructureVoid) {
-            return FakeBlocks.FAKE_STRUCTURE_VOID.getDefaultState();
+    private BlockState overrideStructureVoid(BlockState state) {
+        if (TweaksToggle.ALWAYS_RENDER_STRUCTURE_VOID_MODEL.getBooleanValue() && state.getBlock() instanceof StructureVoidBlock) {
+            return FakeBlocks.FAKE_STRUCTURE_VOID.defaultState();
         }
         return state;
     }

@@ -25,8 +25,8 @@ public class Callbacks {
         Hotkeys.LOCK_INVENTORY_SLOT.createCallbackForAction(Actions.LOCK_INVENTORY_SLOT);
 
         Configs.Fixes.OPTIFINE_REDSTONE_COLORS.setValueChangeCallback((newValue, oldValue) -> {
-            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
-            if (mc.renderGlobal != null) mc.renderGlobal.loadRenderers();
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc.worldRenderer != null) mc.worldRenderer.reload();
         });
         Hotkeys.OPEN_CONFIG_GUI.createCallbackForAction(Actions.OPEN_CONFIG_GUI);
         Hotkeys.CLEAR_PISTORDER.createCallbackForAction(Actions.CLEAR_PISTORDER);

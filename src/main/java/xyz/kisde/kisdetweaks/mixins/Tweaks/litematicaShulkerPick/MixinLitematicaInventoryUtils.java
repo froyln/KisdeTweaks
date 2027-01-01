@@ -1,14 +1,14 @@
 package xyz.kisde.kisdetweaks.mixins.Tweaks.litematicaShulkerPick;
 
-import net.minecraft.block.BlockShulkerBox;
+import net.minecraft.block.ShulkerBoxBlock;
 import net.minecraft.client.Minecraft;
-import net.minecraft.item.ItemBlock;
+import net.minecraft.inventory.menu.ActionType;
+import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.util.NonNullList;
-import net.minecraft.util.EnumHand;
-import net.minecraft.inventory.ClickType;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.util.DefaultedList;
+import net.minecraft.world.InteractionHand;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,44 +17,45 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import xyz.kisde.kisdetweaks.config.Configs;
 
 @Pseudo
-@Mixin(targets = "fi.dy.masa.litematica.util.InventoryUtils")
+@Mixin(targets = "litematica.util.PickBlockUtils", remap = false)
 public abstract class MixinLitematicaInventoryUtils {
     @Inject(method = "doPickBlockForStack", at = @At("RETURN"), cancellable = true, remap = false)
-    private static void kisdetweaks$pickShulker(ItemStack requested, Minecraft mc, CallbackInfoReturnable<EnumHand> cir) {
+    private static void kisdetweaks$pickShulker(ItemStack requested, CallbackInfoReturnable<InteractionHand> cir) {
+        Minecraft mc = Minecraft.getInstance();
         if (!Configs.Generic.LITEMATICA_SHULKER_PICK_ENABLED.getBooleanValue()
                 || cir.getReturnValue() != null || requested == null || requested.isEmpty() || mc.player == null
-                || mc.playerController == null || mc.player.openContainer != mc.player.inventoryContainer
-                || !mc.player.inventory.getItemStack().isEmpty()) return;
-        NonNullList<ItemStack> inventory = mc.player.inventory.mainInventory;
+                || mc.interactionManager == null || mc.player.menu != mc.player.playerMenu
+                || !mc.player.inventory.getCursorItem().isEmpty()) return;
+        DefaultedList<ItemStack> inventory = mc.player.inventory.items;
         for (int source = 0; source < inventory.size(); source++) {
             ItemStack box = inventory.get(source);
             if (!isBox(box) || !contains(box, requested)) continue;
-            int hotbar = mc.player.inventory.currentItem;
+            int hotbar = mc.player.inventory.selectedSlot;
             if (source < 9) {
-                mc.player.inventory.currentItem = source;
-                mc.playerController.updateController();
+                mc.player.inventory.selectedSlot = source;
+                mc.interactionManager.tick();
             } else {
-                mc.playerController.windowClick(mc.player.inventoryContainer.windowId,
-                        source, hotbar, ClickType.SWAP, mc.player);
+                mc.interactionManager.clickSlot(mc.player.playerMenu.networkId,
+                        source, hotbar, ActionType.SWAP, mc.player);
             }
-            cir.setReturnValue(EnumHand.MAIN_HAND);
+            cir.setReturnValue(InteractionHand.MAIN_HAND);
             return;
         }
     }
 
     private static boolean isBox(ItemStack stack) {
-        return !stack.isEmpty() && stack.getItem() instanceof ItemBlock
-                && ((ItemBlock) stack.getItem()).getBlock() instanceof BlockShulkerBox;
+        return !stack.isEmpty() && stack.getItem() instanceof BlockItem
+                && ((BlockItem) stack.getItem()).getBlock() instanceof ShulkerBoxBlock;
     }
 
     private static boolean contains(ItemStack box, ItemStack wanted) {
-        NBTTagCompound blockEntity = box.getSubCompound("BlockEntityTag");
+        NbtCompound blockEntity = box.getNbt("BlockEntityTag");
         if (blockEntity == null) return false;
-        NBTTagList items = blockEntity.getTagList("Items", 10);
-        for (int i = 0; i < items.tagCount(); i++) {
-            ItemStack stored = new ItemStack(items.getCompoundTagAt(i));
-            if (ItemStack.areItemsEqual(stored, wanted)
-                    && (wanted.getTagCompound() == null || ItemStack.areItemStackTagsEqual(stored, wanted))) return true;
+        NbtList items = blockEntity.getList("Items", 10);
+        for (int i = 0; i < items.size(); i++) {
+            ItemStack stored = new ItemStack(items.getCompound(i));
+            if (ItemStack.matchesItem(stored, wanted)
+                    && (wanted.getNbt() == null || ItemStack.matchesNbt(stored, wanted))) return true;
         }
         return false;
     }

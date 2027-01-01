@@ -2,20 +2,20 @@ package xyz.kisde.kisdetweaks.util;
 
 import java.lang.reflect.Method;
 import java.util.Set;
-import net.minecraft.client.multiplayer.WorldClient;
-import net.minecraft.client.network.NetHandlerPlayClient;
-import net.minecraft.profiler.Profiler;
+import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.EnumDifficulty;
-import net.minecraft.world.GameType;
+import net.minecraft.util.profiler.Profiler;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.GameMode;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldSettings;
-import net.minecraft.world.WorldType;
+import net.minecraft.world.gen.WorldGeneratorType;
 
 /** An isolated window used only to read model state for unloaded preview sections. */
 public final class SchematicPreviewWorld {
     private static final ThreadLocal<World> STAGING = new ThreadLocal<>();
-    private final WorldClient world;
+    private final ClientWorld world;
     private final Object placement;
     private final Method placeColumn;
     private final Object replaceAll;
@@ -23,11 +23,11 @@ public final class SchematicPreviewWorld {
     private final ChunkPos center;
     private int nextColumn;
 
-    SchematicPreviewWorld(WorldClient template, Object placement, Set<ChunkPos> touched, ChunkPos center)
+    SchematicPreviewWorld(ClientWorld template, Object placement, Set<ChunkPos> touched, ChunkPos center)
             throws ReflectiveOperationException {
-        Class<?> placementType = Class.forName("fi.dy.masa.litematica.schematic.placement.SchematicPlacement");
-        Class<?> behavior = Class.forName("fi.dy.masa.litematica.util.ReplaceBehavior");
-        Class<?> placing = Class.forName("fi.dy.masa.litematica.schematic.util.SchematicPlacingUtils");
+        Class<?> placementType = Class.forName("litematica.schematic.placement.SchematicPlacement");
+        Class<?> behavior = Class.forName("litematica.util.value.ReplaceBehavior");
+        Class<?> placing = Class.forName("litematica.schematic.util.SchematicPlacingUtils");
         placeColumn = placing.getMethod("placeToWorldWithinChunk", placementType, ChunkPos.class,
                 World.class, behavior, boolean.class);
         replaceAll = behavior.getField("ALL").get(null);
@@ -37,11 +37,11 @@ public final class SchematicPreviewWorld {
         this.center = center;
     }
 
-    static WorldClient create(WorldClient template) throws ReflectiveOperationException {
-        WorldSettings settings = new WorldSettings(0, GameType.CREATIVE, false, false, WorldType.FLAT);
-        return (WorldClient) template.getClass().getConstructor(NetHandlerPlayClient.class, WorldSettings.class,
-                int.class, EnumDifficulty.class, Profiler.class)
-                .newInstance(null, settings, 1, EnumDifficulty.PEACEFUL, new Profiler());
+    static ClientWorld create(ClientWorld template) throws ReflectiveOperationException {
+        WorldSettings settings = new WorldSettings(0, GameMode.CREATIVE, false, false, WorldGeneratorType.FLAT);
+        return (ClientWorld) template.getClass().getConstructor(ClientPlayNetworkHandler.class, WorldSettings.class,
+                int.class, Difficulty.class, Profiler.class)
+                .newInstance(null, settings, 1, Difficulty.PEACEFUL, new Profiler());
     }
 
     public static boolean isStaging(World target) {
@@ -52,12 +52,12 @@ public final class SchematicPreviewWorld {
         return center.equals(column);
     }
 
-    WorldClient advance() throws ReflectiveOperationException {
+    ClientWorld advance() throws ReflectiveOperationException {
         while (nextColumn < 9) {
             ChunkPos column = new ChunkPos(center.x + nextColumn % 3 - 1, center.z + nextColumn / 3 - 1);
             nextColumn++;
             if (!touched.contains(column)) continue;
-            world.getChunkProvider().loadChunk(column.x, column.z);
+            world.getChunkSource().loadChunk(column.x, column.z);
             STAGING.set(world);
             try {
                 if (!Boolean.TRUE.equals(placeColumn.invoke(null, placement, column, world, replaceAll, false))) {

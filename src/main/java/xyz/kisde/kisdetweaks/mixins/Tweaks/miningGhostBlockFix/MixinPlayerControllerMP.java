@@ -1,12 +1,12 @@
 package xyz.kisde.kisdetweaks.mixins.Tweaks.miningGhostBlockFix;
 
+import net.minecraft.client.ClientPlayerInteractionManager;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.PlayerControllerMP;
-import net.minecraft.client.network.NetHandlerPlayClient;
-import net.minecraft.network.play.client.CPacketPlayerTryUseItemOnBlock;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
+import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
+import net.minecraft.network.packet.c2s.play.PlayerUseBlockC2SPacket;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
 
-@Mixin(PlayerControllerMP.class)
+@Mixin(ClientPlayerInteractionManager.class)
 public abstract class MixinPlayerControllerMP {
     // From CutelessMod by nessie
 
@@ -23,33 +23,33 @@ public abstract class MixinPlayerControllerMP {
     float blockHardness;
 
     @Inject(
-            method = "clickBlock",
+            method = "startMiningBlock",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/multiplayer/PlayerControllerMP;onPlayerDestroyBlock(Lnet/minecraft/util/math/BlockPos;)Z",
+                    target = "Lnet/minecraft/client/ClientPlayerInteractionManager;finishMiningBlock(Lnet/minecraft/util/math/BlockPos;)Z",
                     shift = At.Shift.BEFORE
             )
     )
-    private void getHardness(BlockPos loc, EnumFacing face, CallbackInfoReturnable<Boolean> cir) {
+    private void getHardness(BlockPos loc, Direction face, CallbackInfoReturnable<Boolean> cir) {
         if (TweaksToggle.MINING_GHOST_BLOCK_FIX.getBooleanValue()) {
-            final World world = Minecraft.getMinecraft().world;
-            blockHardness = world.getBlockState(loc).getBlockHardness(world, loc);
+            final World world = Minecraft.getInstance().world;
+            blockHardness = world.getBlockState(loc).getMiningSpeed(world, loc);
         }
     }
 
     @Inject(
-            method = "clickBlock",
+            method = "startMiningBlock",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/multiplayer/PlayerControllerMP;onPlayerDestroyBlock(Lnet/minecraft/util/math/BlockPos;)Z",
+                    target = "Lnet/minecraft/client/ClientPlayerInteractionManager;finishMiningBlock(Lnet/minecraft/util/math/BlockPos;)Z",
                     shift = At.Shift.AFTER
             )
     )
-    private void miningGBFix(BlockPos loc, EnumFacing face, CallbackInfoReturnable<Boolean> cir) {
+    private void miningGBFix(BlockPos loc, Direction face, CallbackInfoReturnable<Boolean> cir) {
         if (TweaksToggle.MINING_GHOST_BLOCK_FIX.getBooleanValue() && blockHardness > 0F) {
-            final NetHandlerPlayClient client = Minecraft.getMinecraft().getConnection();
+            final ClientPlayNetworkHandler client = Minecraft.getInstance().getNetworkHandler();
             if (client != null) {
-                client.sendPacket(new CPacketPlayerTryUseItemOnBlock(loc, face, EnumHand.MAIN_HAND, 0F, 0F, 0F));
+                client.sendPacket(new PlayerUseBlockC2SPacket(loc, face, InteractionHand.MAIN_HAND, 0F, 0F, 0F));
             }
         }
     }

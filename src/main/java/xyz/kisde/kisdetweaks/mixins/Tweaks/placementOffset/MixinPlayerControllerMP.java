@@ -1,12 +1,7 @@
 package xyz.kisde.kisdetweaks.mixins.Tweaks.placementOffset;
 
+import net.minecraft.client.ClientPlayerInteractionManager;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.PlayerControllerMP;
-import net.minecraft.client.network.NetHandlerPlayClient;
-import net.minecraft.network.Packet;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.network.play.client.CPacketPlayerTryUseItemOnBlock;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
 
-@Mixin(PlayerControllerMP.class)
+@Mixin(ClientPlayerInteractionManager.class)
 public abstract class MixinPlayerControllerMP {
     /*@ModifyArg(
             method = "processRightClickBlock",

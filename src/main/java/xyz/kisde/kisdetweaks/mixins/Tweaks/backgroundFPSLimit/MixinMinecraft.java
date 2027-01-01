@@ -11,7 +11,7 @@ import xyz.kisde.kisdetweaks.config.Configs;
 @Mixin(Minecraft.class)
 public abstract class MixinMinecraft {
     @Inject(
-            method = "getLimitFramerate",
+            method = "getMaxFramerate",
             at = @At("HEAD"),
             cancellable = true
     )

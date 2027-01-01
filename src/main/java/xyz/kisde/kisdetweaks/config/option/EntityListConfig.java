@@ -1,15 +1,15 @@
 package xyz.kisde.kisdetweaks.config.option;
 
 import com.google.common.collect.ImmutableList;
-import fi.dy.masa.malilib.config.option.list.ValueListConfig;
-import fi.dy.masa.malilib.config.value.BlackWhiteList;
-import fi.dy.masa.malilib.util.restriction.UsageRestriction;
 import net.minecraft.entity.Entity;
 import xyz.kisde.kisdetweaks.util.EntityUtils;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
+import malilib.config.option.list.ValueListConfig;
+import malilib.config.value.BlackWhiteList;
+import malilib.util.restriction.UsageRestriction;
 
 public class EntityListConfig extends ValueListConfig<Class <? extends Entity>> {
     /**

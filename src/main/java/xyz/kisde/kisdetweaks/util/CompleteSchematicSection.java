@@ -4,13 +4,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.block.material.Material;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.client.renderer.vertex.VertexBuffer;
-import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.client.render.block.BlockLayer;
+import net.minecraft.client.render.vertex.BufferBuilder;
+import net.minecraft.client.render.vertex.DefaultVertexFormat;
+import net.minecraft.client.render.vertex.VertexBuffer;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.WorldView;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 
@@ -18,12 +18,12 @@ import org.lwjgl.opengl.GL15;
 public final class CompleteSchematicSection {
     private static final int EDGE = 16;
     private static final int VOLUME = EDGE * EDGE * EDGE;
-    private static final BlockRenderLayer[] LAYERS = BlockRenderLayer.values();
+    private static final BlockLayer[] LAYERS = BlockLayer.values();
 
     private final BlockPos origin;
-    private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+    private final BlockPos.Mutable cursor = new BlockPos.Mutable();
     private final BufferBuilder[] layers = new BufferBuilder[LAYERS.length];
-    private final IBlockAccess schematic;
+    private final WorldView schematic;
     private final Predicate<BlockPos> include;
     private final ModelRenderer renderer;
     private final long byteBudget;
@@ -33,9 +33,9 @@ public final class CompleteSchematicSection {
     private boolean rejected;
     private boolean transferred;
 
-    public CompleteSchematicSection(BlockPos origin, IBlockAccess schematic, Predicate<BlockPos> include,
+    public CompleteSchematicSection(BlockPos origin, WorldView schematic, Predicate<BlockPos> include,
                                     ModelRenderer renderer, long byteBudget, boolean translucent) {
-        this.origin = origin.toImmutable();
+        this.origin = origin.immutable();
         this.schematic = schematic;
         this.include = include;
         this.renderer = renderer;
@@ -47,25 +47,25 @@ public final class CompleteSchematicSection {
     public boolean advance(long deadline) {
         if (finished()) return true;
         do {
-            cursor.setPos(origin.getX() + (nextBlock & 15), origin.getY() + (nextBlock >> 8),
+            cursor.set(origin.getX() + (nextBlock & 15), origin.getY() + (nextBlock >> 8),
                     origin.getZ() + ((nextBlock >> 4) & 15));
             nextBlock++;
             if (!include.test(cursor)) continue;
-            IBlockState state = schematic.getBlockState(cursor);
+            BlockState state = schematic.getBlockState(cursor);
             if (state.getMaterial() == Material.AIR) continue;
-            state = state.getActualState(schematic, cursor);
-            BlockRenderLayer layer = translucent ? BlockRenderLayer.TRANSLUCENT : state.getBlock().getRenderLayer();
+            state = state.resolveVirtualProperties(schematic, cursor);
+            BlockLayer layer = translucent ? BlockLayer.TRANSLUCENT : state.getBlock().getRenderLayer();
             BufferBuilder buffer = layers[layer.ordinal()];
             if (buffer == null) {
                 buffer = new BufferBuilder(4096);
-                buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
-                buffer.setTranslation(-origin.getX(), -origin.getY(), -origin.getZ());
+                buffer.begin(GL11.GL_QUADS, DefaultVertexFormat.BLOCK);
+                buffer.offset(-origin.getX(), -origin.getY(), -origin.getZ());
                 layers[layer.ordinal()] = buffer;
             }
             int before = buffer.getVertexCount();
             renderer.render(state, cursor, schematic, buffer);
             bytesUsed += SchematicVertexSnapshot.byteSize(buffer.getVertexCount() - before,
-                    DefaultVertexFormats.BLOCK.getSize());
+                    DefaultVertexFormat.BLOCK.getVertexSize());
             if (bytesUsed > byteBudget) rejected = true;
         } while (!finished() && System.nanoTime() < deadline);
         return finished();
@@ -87,31 +87,31 @@ public final class CompleteSchematicSection {
         int previousBinding = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
         boolean complete = false;
         try {
-            for (BlockRenderLayer layer : LAYERS) {
+            for (BlockLayer layer : LAYERS) {
                 BufferBuilder buffer = layers[layer.ordinal()];
                 layers[layer.ordinal()] = null;
                 if (buffer == null || buffer.getVertexCount() == 0) continue;
-                if (layer == BlockRenderLayer.TRANSLUCENT) {
-                    buffer.sortVertexData((float) cameraX, (float) cameraY, (float) cameraZ);
+                if (layer == BlockLayer.TRANSLUCENT) {
+                    buffer.sortQuads((float) cameraX, (float) cameraY, (float) cameraZ);
                 }
-                buffer.finishDrawing();
-                VertexBuffer vbo = new VertexBuffer(DefaultVertexFormats.BLOCK);
+                buffer.end();
+                VertexBuffer vbo = new VertexBuffer(DefaultVertexFormat.BLOCK);
                 parts.add(new SchematicMovingMesh.Part(origin, layer, vbo));
-                vbo.bufferData(buffer.getByteBuffer());
-                vbo.bindBuffer();
+                vbo.upload(buffer.getBuffer());
+                vbo.bind();
                 if (GL15.glGetBufferParameteri(GL15.GL_ARRAY_BUFFER, GL15.GL_BUFFER_SIZE)
-                        < buffer.getByteBuffer().limit()) return null;
+                        < buffer.getBuffer().limit()) return null;
             }
             complete = true;
             return parts;
         } finally {
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousBinding);
-            if (!complete) parts.forEach(part -> part.buffer.deleteGlBuffers());
+            if (!complete) parts.forEach(part -> part.buffer.delete());
         }
     }
 
     @FunctionalInterface
     public interface ModelRenderer {
-        boolean render(IBlockState state, BlockPos position, IBlockAccess world, BufferBuilder buffer);
+        boolean render(BlockState state, BlockPos position, WorldView world, BufferBuilder buffer);
     }
 }

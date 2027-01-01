@@ -3,22 +3,22 @@ package xyz.kisde.kisdetweaks.util;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import javax.imageio.ImageIO;
-import net.minecraft.client.resources.IResource;
-import net.minecraft.client.resources.IResourceManager;
-import net.minecraft.client.resources.IResourceManagerReloadListener;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.client.resource.Resource;
+import net.minecraft.client.resource.manager.ResourceManager;
+import net.minecraft.client.resource.manager.ResourceReloadListener;
+import net.minecraft.resource.Identifier;
 import xyz.kisde.kisdetweaks.config.Configs;
 
-public final class RedstoneColors implements IResourceManagerReloadListener {
+public final class RedstoneColors implements ResourceReloadListener {
     private static int[] colors;
 
     @Override
-    public void onResourceManagerReload(IResourceManager manager) {
+    public void reload(ResourceManager manager) {
         colors = null;
         for (String folder : new String[]{"optifine", "mcpatcher"}) {
-            ResourceLocation location = new ResourceLocation("minecraft", folder + "/colormap/redstone.png");
-            try (IResource resource = manager.getResource(location)) {
-                BufferedImage image = ImageIO.read(resource.getInputStream());
+            Identifier location = new Identifier("minecraft", folder + "/colormap/redstone.png");
+            try (Resource resource = manager.getResource(location)) {
+                BufferedImage image = ImageIO.read(resource.asStream());
                 if (image != null && image.getWidth() == 16 && image.getHeight() == 1) {
                     colors = image.getRGB(0, 0, 16, 1, null, 0, 16);
                     return;

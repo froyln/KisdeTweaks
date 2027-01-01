@@ -9,13 +9,15 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.Lock;
-import fi.dy.masa.malilib.overlay.message.MessageDispatcher;
+import malilib.overlay.message.MessageDispatcher;
+import malilib.render.buffer.VertexBuilder;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.client.renderer.chunk.RenderChunk;
+import net.minecraft.client.render.vertex.BufferBuilder;
+import net.minecraft.client.render.world.RenderChunk;
 import xyz.kisde.kisdetweaks.LiteModKisdeTweaks;
 import xyz.kisde.kisdetweaks.config.Configs;
 import xyz.kisde.kisdetweaks.mixins.Accessors.BufferBuilderAccessor;
+import xyz.kisde.kisdetweaks.mixins.Accessors.VertexBuilderAccessor;
 
 public final class SchematicBuildRecovery {
     private static final AtomicBoolean WARNED = new AtomicBoolean();
@@ -52,8 +54,8 @@ public final class SchematicBuildRecovery {
         try {
             rebuild.invokeExact(chunk, x, y, z, task);
         } catch (RuntimeException failure) {
-            Minecraft mc = Minecraft.getMinecraft();
-            if (mc.isCallingFromMinecraftThread() || !enabled()) throw failure;
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.isOnSameThread() || !enabled()) throw failure;
 
             try {
                 recover((RenderChunk) chunk, task, taskType);
@@ -63,7 +65,7 @@ public final class SchematicBuildRecovery {
             }
             if (WARNED.compareAndSet(false, true)) {
                 LiteModKisdeTweaks.LOGGER.warn("A background schematic build failed. Retrying on the client thread.", failure);
-                mc.addScheduledTask(() -> MessageDispatcher.error("kisdetweaks.message.litematica_rebuild_retry"));
+                mc.execute(() -> MessageDispatcher.error("kisdetweaks.message.litematica_rebuild_retry"));
             }
         } catch (Error e) {
             throw e;
@@ -89,7 +91,7 @@ public final class SchematicBuildRecovery {
             if ((Boolean) taskType.getMethod("isFinished").invoke(task)) return false;
             taskType.getMethod("finish").invoke(task);
             CLIENT_RETRIES.add(chunk);
-            chunk.setNeedsUpdate(true);
+            chunk.setDirty(true);
             return true;
         } finally {
             lock.unlock();
@@ -98,8 +100,8 @@ public final class SchematicBuildRecovery {
 
     public static boolean retryDrainedUpload(Object callback, Throwable failure) {
         if (!(failure instanceof DrainedUploadFailure)) return false;
-        Minecraft mc = Minecraft.getMinecraft();
-        if (!mc.isCallingFromMinecraftThread()) return false;
+        Minecraft mc = Minecraft.getInstance();
+        if (!mc.isOnSameThread()) return false;
 
         try {
             Object task = uploadTask(callback);
@@ -173,10 +175,13 @@ public final class SchematicBuildRecovery {
     private static void resetBuffers(Object cache, String name) throws ReflectiveOperationException {
         Field field = cache.getClass().getDeclaredField(name);
         field.setAccessible(true);
-        for (BufferBuilder buffer : (BufferBuilder[]) field.get(cache)) {
+        for (VertexBuilder builder : (VertexBuilder[]) field.get(cache)) {
+            VertexBuilderAccessor wrapper = (VertexBuilderAccessor) builder;
+            wrapper.kisdetweaks$setStarted(false);
+            BufferBuilder buffer = wrapper.kisdetweaks$getBuffer();
             ((BufferBuilderAccessor) buffer).kisdetweaks$setDrawing(false);
-            buffer.reset();
-            buffer.setTranslation(0.0, 0.0, 0.0);
+            buffer.clear();
+            buffer.offset(0.0, 0.0, 0.0);
         }
     }
 }

@@ -1,19 +1,18 @@
 package xyz.kisde.kisdetweaks.mixins.Tweaks.alwaysRenderStructureVoidModel;
 
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockStructureVoid;
+import net.minecraft.block.StructureVoidBlock;
 import net.minecraft.block.material.Material;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.util.BlockRenderLayer;
-import net.minecraft.util.EnumBlockRenderType;
-import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.client.render.block.BlockLayer;
+import net.minecraft.client.render.block.RenderType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
 
-@Mixin(BlockStructureVoid.class)
+@Mixin(StructureVoidBlock.class)
 public abstract class MixinBlockStructureVoid extends Block{
 
     protected MixinBlockStructureVoid(Material materialIn) {
@@ -27,14 +26,14 @@ public abstract class MixinBlockStructureVoid extends Block{
             at = @At("HEAD"),
             cancellable = true
     )
-    private void renderStructureVoid(IBlockState state, CallbackInfoReturnable<EnumBlockRenderType> cir) {
+    private void renderStructureVoid(BlockState state, CallbackInfoReturnable<RenderType> cir) {
         if (TweaksToggle.ALWAYS_RENDER_STRUCTURE_VOID_MODEL.getBooleanValue()) {
-            cir.setReturnValue(EnumBlockRenderType.MODEL);
+            cir.setReturnValue(RenderType.MODEL);
         }
     }
 
     @Override
-    public BlockRenderLayer getRenderLayer() {
-        return BlockRenderLayer.TRANSLUCENT;
+    public BlockLayer getRenderLayer() {
+        return BlockLayer.TRANSLUCENT;
     }
 }

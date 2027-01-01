@@ -1,7 +1,7 @@
 package xyz.kisde.kisdetweaks.mixins.Optimizations;
 
 import java.nio.ByteBuffer;
-import net.minecraft.client.renderer.vertex.VertexBuffer;
+import net.minecraft.client.render.vertex.VertexBuffer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,7 +13,7 @@ import xyz.kisde.kisdetweaks.util.SchematicVertexRevision;
 public abstract class MixinVertexBufferRevision implements SchematicVertexRevision {
     @Unique private int kisdetweaks$revision;
 
-    @Inject(method = "bufferData", at = @At("RETURN"))
+    @Inject(method = "upload", at = @At("RETURN"))
     private void kisdetweaks$recordBufferUpload(ByteBuffer data, CallbackInfo ci) {
         kisdetweaks$revision++;
     }

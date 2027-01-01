@@ -1,15 +1,6 @@
 package xyz.kisde.kisdetweaks.gui;
 
 import com.google.common.collect.ImmutableList;
-import fi.dy.masa.malilib.config.option.ConfigInfo;
-import fi.dy.masa.malilib.config.util.ConfigUtils;
-import fi.dy.masa.malilib.gui.BaseScreen;
-import fi.dy.masa.malilib.gui.config.BaseConfigScreen;
-import fi.dy.masa.malilib.gui.config.BaseConfigTab;
-import fi.dy.masa.malilib.gui.config.ConfigTab;
-import fi.dy.masa.malilib.gui.tab.ScreenTab;
-import fi.dy.masa.malilib.util.data.ModInfo;
-import net.minecraft.client.gui.GuiScreen;
 import xyz.kisde.kisdetweaks.Reference;
 import xyz.kisde.kisdetweaks.config.Configs;
 import xyz.kisde.kisdetweaks.config.DisableToggle;
@@ -17,6 +8,15 @@ import xyz.kisde.kisdetweaks.config.Hotkeys;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
 
 import javax.annotation.Nullable;
+import malilib.config.option.ConfigInfo;
+import malilib.config.util.ConfigUtils;
+import malilib.gui.BaseScreen;
+import malilib.gui.config.BaseConfigScreen;
+import malilib.gui.config.BaseConfigTab;
+import malilib.gui.config.ConfigTab;
+import malilib.gui.tab.ScreenTab;
+import malilib.util.data.ModInfo;
+import net.minecraft.client.gui.screen.Screen;
 import java.util.ArrayList;
 
 public class ConfigScreen {
@@ -57,7 +57,7 @@ public class ConfigScreen {
         return new BaseConfigScreen(MOD_INFO, ALL_TABS, GENERIC, "kisdetweaks.title.screen.configs", Reference.MOD_VERSION);
     }
 
-    public static BaseConfigScreen create(@Nullable GuiScreen currentScreen) {
+    public static BaseConfigScreen create(@Nullable Screen currentScreen) {
         // The parent screen should not be set here, to prevent infinite recursion via
         // the call to the parent's setWorldAndResolution -> initScreen -> switch tab -> etc.
         return new BaseConfigScreen(MOD_INFO, ALL_TABS, GENERIC, "kisdetweaks.title.screen.configs", Reference.MOD_VERSION);
@@ -74,7 +74,7 @@ public class ConfigScreen {
         list.add(Configs.Generic.INVENTORY_TOOLS_MENU);
         list.add(Configs.Generic.DURABILITY_HUD_POSITION);
 
-        ConfigUtils.sortConfigsByDisplayName(list);
+        ConfigUtils.sortConfigsInPlaceByDisplayName(list);
 
         return ImmutableList.copyOf(list);
     }
@@ -82,7 +82,7 @@ public class ConfigScreen {
     private static ImmutableList<ConfigInfo> getHotKeys() {
         ArrayList<ConfigInfo> list = new ArrayList<>(Hotkeys.HOTKEY_LIST);
 
-        ConfigUtils.sortConfigsByDisplayName(list);
+        ConfigUtils.sortConfigsInPlaceByDisplayName(list);
 
         return ImmutableList.copyOf(list);
     }

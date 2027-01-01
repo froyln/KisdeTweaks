@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class RawInput {
-    public static Minecraft minecraft = Minecraft.getMinecraft();
     private static Thread discoveryThread;
     public static volatile Mouse mouse;
     public static int pollingInterval = 1;
@@ -41,7 +40,7 @@ public class RawInput {
                         dx.set(0);
                         dy.set(0);
                         mouse = null;
-                    } else if (enabled && minecraft.currentScreen == null) {
+                    } else if (enabled && Minecraft.getInstance().screen == null) {
                         dx.addAndGet((int) current.getX().getPollData());
                         dy.addAndGet((int) current.getY().getPollData());
                     }

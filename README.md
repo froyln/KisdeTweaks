@@ -2,7 +2,7 @@
 
 # KisdeTweaks
 
-**A client-side collection of configurable gameplay and interface tweaks for Minecraft Java 1.12.2 on LiteLoader.**
+**A client-side collection of configurable gameplay and interface tweaks for Minecraft Java 1.12.2 on Ornithe.**
 
 </div>
 
@@ -28,20 +28,29 @@ KisdeTweaks extends the LiteTweaker 1.12.2 project and uses MaLiLib for configur
 
 ## Requirements
 
-- Minecraft Java Edition 1.12.2
-- LiteLoader for 1.12.2
-- MaLiLib compatible with the LiteLoader 1.12.2 API
+- Minecraft Java Edition 1.12.2 with [Ornithe](https://ornithemc.net/) (Fabric Loader)
+- [Ornithe Standard Libraries](https://modrinth.com/mod/osl)
+- MaLiLib 0.60.2 for Ornithe
+- Optional: Litematica 0.40.1, Tweakeroo 0.40.1 and Item Scroller 0.40.1 for Ornithe
+
+The LiteLoader version is on the [`liteloader`](../../tree/liteloader) branch and is no longer developed.
 
 ## Installation
 
-1. Download the `.litemod` file from the [latest release](https://github.com/froyln/KisdeTweaks/releases/latest).
-2. Install LiteLoader for Minecraft 1.12.2 and a compatible MaLiLib version.
-3. Put KisdeTweaks and MaLiLib in your instance’s `minecraft/mods/1.12.2/` folder. Replace older KisdeTweaks files to avoid duplicates.
+1. Download the `.jar` file from the [latest release](https://github.com/froyln/KisdeTweaks/releases/latest).
+2. Install Ornithe for Minecraft 1.12.2, Ornithe Standard Libraries, and MaLiLib.
+3. Put KisdeTweaks in your instance's `minecraft/mods/` folder. Replace older KisdeTweaks files to avoid duplicates.
 4. Restart Minecraft. Press **End** to open the configuration menu.
 
 ## Building from Source
 
-Use a JDK compatible with the legacy Minecraft build tooling, then run `bash gradlew clean build`. LiteLoader artifacts are generated under `build/libs/`.
+Use JDK 25:
+
+```bash
+./gradlew build
+```
+
+The mod is written to `build/libs/kisdetweaks-ornithe-1.12.2-<version>.jar`. The build also runs the tests in `tests/`.
 
 ## License
 

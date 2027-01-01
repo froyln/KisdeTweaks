@@ -1,8 +1,8 @@
 package xyz.kisde.kisdetweaks.mixins.Tweaks.autoRespawn;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.network.NetHandlerPlayClient;
-import net.minecraft.network.play.server.SPacketCombatEvent;
+import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
+import net.minecraft.network.packet.s2c.play.PlayerCombatS2CPacket;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -10,21 +10,21 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
 
-@Mixin(NetHandlerPlayClient.class)
+@Mixin(ClientPlayNetworkHandler.class)
 public abstract class MixinNetHandlerPlayClient {
-    @Shadow private Minecraft client;
+    @Shadow private Minecraft minecraft;
 
     @Inject(
-            method = "handleCombatEvent",
+            method = "handlePlayerCombat",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/Minecraft;displayGuiScreen(Lnet/minecraft/client/gui/GuiScreen;)V"
+                    target = "Lnet/minecraft/client/Minecraft;openScreen(Lnet/minecraft/client/gui/screen/Screen;)V"
             ),
             cancellable = true
     )
-    private void autoRespawn(SPacketCombatEvent packetIn, CallbackInfo ci) {
+    private void autoRespawn(PlayerCombatS2CPacket packetIn, CallbackInfo ci) {
         if (TweaksToggle.AUTO_RESPAWN.getBooleanValue()) {
-            this.client.player.respawnPlayer();
+            this.minecraft.player.respawn();
             ci.cancel();
         }
     }

@@ -1,8 +1,8 @@
 package xyz.kisde.kisdetweaks.gui;
 
-import fi.dy.masa.malilib.gui.config.ConfigWidgetContext;
-import fi.dy.masa.malilib.gui.widget.list.entry.DataListEntryWidgetData;
-import fi.dy.masa.malilib.gui.widget.list.entry.config.BaseHotkeyedBooleanConfigWidget;
+import malilib.gui.config.ConfigWidgetContext;
+import malilib.gui.widget.list.entry.DataListEntryWidgetData;
+import malilib.gui.widget.list.entry.config.BaseHotkeyedBooleanConfigWidget;
 import xyz.kisde.kisdetweaks.config.DisableToggle;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
 

@@ -3,17 +3,11 @@ package xyz.kisde.kisdetweaks.mixins.Tweaks.newNoteBlock;
 import net.minecraft.block.*;
 import org.objectweb.asm.Opcodes;
 import net.minecraft.block.material.Material;
-import net.minecraft.block.properties.IProperty;
-import net.minecraft.block.properties.PropertyBool;
-import net.minecraft.block.state.BlockStateContainer;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Blocks;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.tileentity.TileEntityNote;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.entity.living.player.PlayerEntity;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,17 +18,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
 
-@Mixin(BlockNote.class)
+@Mixin(NoteBlock.class)
 public abstract class MixinBlockNote {
     @Inject(
-            method = "onBlockActivated",
+            method = "use",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/tileentity/TileEntityNote;changePitch()V",
+                    target = "Lnet/minecraft/block/entity/NoteBlockBlockEntity;tunePitch()V",
                     shift = At.Shift.AFTER)
     )
-    private void onRightClicked(World worldIn, BlockPos pos, IBlockState state, EntityPlayer playerIn, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ, CallbackInfoReturnable<Boolean> cir) {
-        if (!worldIn.isRemote && TweaksToggle.NEW_NOTE_BLOCK.getBooleanValue()) {
-            worldIn.notifyNeighborsRespectDebug(pos, state.getBlock(), true);
+    private void onRightClicked(World worldIn, BlockPos pos, BlockState state, PlayerEntity playerIn, InteractionHand hand, Direction facing, float hitX, float hitY, float hitZ, CallbackInfoReturnable<Boolean> cir) {
+        if (!worldIn.isClient && TweaksToggle.NEW_NOTE_BLOCK.getBooleanValue()) {
+            worldIn.onBlockChanged(pos, state.getBlock(), true);
         }
     }
 
@@ -63,14 +57,14 @@ public abstract class MixinBlockNote {
             method = "neighborChanged",
             at = @At(
                     value = "FIELD",
-                    target = "Lnet/minecraft/tileentity/TileEntityNote;previousRedstoneState:Z",
+                    target = "Lnet/minecraft/block/entity/NoteBlockBlockEntity;powered:Z",
                     opcode = Opcodes.PUTFIELD,
                     shift = At.Shift.AFTER
             )
     )
-    private void notifyPowerChange(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos, CallbackInfo ci) {
-        if (!worldIn.isRemote && TweaksToggle.NEW_NOTE_BLOCK.getBooleanValue()) {
-            worldIn.notifyNeighborsRespectDebug(pos, state.getBlock(), true);
+    private void notifyPowerChange(BlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos, CallbackInfo ci) {
+        if (!worldIn.isClient && TweaksToggle.NEW_NOTE_BLOCK.getBooleanValue()) {
+            worldIn.onBlockChanged(pos, state.getBlock(), true);
         }
     }
 

@@ -1,33 +1,32 @@
 package xyz.kisde.kisdetweaks.gui;
 
-import fi.dy.masa.malilib.registry.Registry;
-import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.resources.I18n;
 import xyz.kisde.kisdetweaks.Reference;
 import xyz.kisde.kisdetweaks.config.Configs;
 import xyz.kisde.kisdetweaks.util.DurabilityViewer;
 
-import java.io.IOException;
+import malilib.registry.Registry;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.resource.language.I18n;
 
-public class DurabilityHudPositionScreen extends GuiScreen {
-    private final GuiScreen parent;
+public class DurabilityHudPositionScreen extends Screen {
+    private final Screen parent;
     private int[] bounds;
     private boolean dragging;
     private int lastX;
     private int lastY;
 
-    public DurabilityHudPositionScreen(GuiScreen parent) {
+    public DurabilityHudPositionScreen(Screen parent) {
         this.parent = parent;
     }
 
-    @Override public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        drawDefaultBackground();
+    @Override public void render(int mouseX, int mouseY, float partialTicks) {
+        renderBackground();
         bounds = DurabilityViewer.renderPreview();
-        drawRect(bounds[0] - 2, bounds[1] - 2, bounds[2] + 2, bounds[1] - 1, 0xFF55FFFF);
-        drawRect(bounds[0] - 2, bounds[3] + 1, bounds[2] + 2, bounds[3] + 2, 0xFF55FFFF);
-        drawRect(bounds[0] - 2, bounds[1] - 2, bounds[0] - 1, bounds[3] + 2, 0xFF55FFFF);
-        drawRect(bounds[2] + 1, bounds[1] - 2, bounds[2] + 2, bounds[3] + 2, 0xFF55FFFF);
-        drawCenteredString(fontRenderer, I18n.format("kisdetweaks.message.move_durability_hud"), width / 2, 12, 0xFFFFFF);
+        fill(bounds[0] - 2, bounds[1] - 2, bounds[2] + 2, bounds[1] - 1, 0xFF55FFFF);
+        fill(bounds[0] - 2, bounds[3] + 1, bounds[2] + 2, bounds[3] + 2, 0xFF55FFFF);
+        fill(bounds[0] - 2, bounds[1] - 2, bounds[0] - 1, bounds[3] + 2, 0xFF55FFFF);
+        fill(bounds[2] + 1, bounds[1] - 2, bounds[2] + 2, bounds[3] + 2, 0xFF55FFFF);
+        drawCenteredString(textRenderer, I18n.translate("kisdetweaks.message.move_durability_hud"), width / 2, 12, 0xFFFFFF);
     }
 
     @Override protected void mouseClicked(int mouseX, int mouseY, int button) {
@@ -39,7 +38,7 @@ public class DurabilityHudPositionScreen extends GuiScreen {
         }
     }
 
-    @Override protected void mouseClickMove(int mouseX, int mouseY, int button, long elapsed) {
+    @Override protected void mouseDragged(int mouseX, int mouseY, int button, long elapsed) {
         if (!dragging || button != 0) return;
         int dx = Math.max(2 - bounds[0], Math.min(width - 2 - bounds[2], mouseX - lastX));
         int dy = Math.max(2 - bounds[1], Math.min(height - 2 - bounds[3], mouseY - lastY));
@@ -56,12 +55,12 @@ public class DurabilityHudPositionScreen extends GuiScreen {
         dragging = false;
     }
 
-    @Override protected void keyTyped(char typedChar, int keyCode) throws IOException {
-        if (keyCode == 1) mc.displayGuiScreen(parent);
-        else super.keyTyped(typedChar, keyCode);
+    @Override protected void keyPressed(char typedChar, int keyCode) {
+        if (keyCode == 1) minecraft.openScreen(parent);
+        else super.keyPressed(typedChar, keyCode);
     }
 
-    @Override public void onGuiClosed() {
+    @Override public void removed() {
         Registry.CONFIG_MANAGER.saveConfigsIfChanged(Reference.MOD_INFO);
     }
 }

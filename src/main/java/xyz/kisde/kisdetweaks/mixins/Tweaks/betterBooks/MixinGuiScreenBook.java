@@ -1,12 +1,12 @@
 package xyz.kisde.kisdetweaks.mixins.Tweaks.betterBooks;
 
 import java.util.List;
-import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.gui.GuiScreenBook;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.nbt.NBTTagString;
-import net.minecraft.util.ChatAllowedCharacters;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.inventory.BookEditScreen;
+import net.minecraft.client.render.TextRenderer;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.NbtString;
 import org.lwjgl.input.Keyboard;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,48 +20,48 @@ import xyz.kisde.kisdetweaks.config.Configs;
 import xyz.kisde.kisdetweaks.util.BookEditor;
 import xyz.kisde.kisdetweaks.util.BookEditor.Line;
 
-@Mixin(GuiScreenBook.class)
-public abstract class MixinGuiScreenBook extends GuiScreen {
-    @Shadow @Final private boolean bookIsUnsigned;
-    @Shadow private boolean bookGettingSigned;
-    @Shadow private int currPage;
-    @Shadow private NBTTagList bookPages;
-    @Shadow private boolean bookIsModified;
-    @Shadow private int updateCount;
+@Mixin(BookEditScreen.class)
+public abstract class MixinGuiScreenBook extends Screen {
+    @Shadow @Final private boolean unsigned;
+    @Shadow private boolean signing;
+    @Shadow private int currentPage;
+    @Shadow private NbtList pagesNbt;
+    @Shadow private boolean dirty;
+    @Shadow private int tickCounter;
 
     @Unique private final BookEditor kisdetweaks$editor = new BookEditor();
     @Unique private int kisdetweaks$page = -1;
 
     @Unique private String kisdetweaks$currentPage() {
-        return bookPages != null && currPage >= 0 && currPage < bookPages.tagCount()
-                ? bookPages.getStringTagAt(currPage) : "";
+        return pagesNbt != null && currentPage >= 0 && currentPage < pagesNbt.size()
+                ? pagesNbt.getString(currentPage) : "";
     }
 
     @Unique private boolean kisdetweaks$editing() {
-        return Configs.Generic.BETTER_BOOKS_ENABLED.getBooleanValue() && bookIsUnsigned && !bookGettingSigned;
+        return Configs.Generic.BETTER_BOOKS_ENABLED.getBooleanValue() && unsigned && !signing;
     }
 
     @Unique private void kisdetweaks$sync() {
         String text = kisdetweaks$currentPage();
-        if (kisdetweaks$page != currPage || !kisdetweaks$editor.text.equals(text)) {
+        if (kisdetweaks$page != currentPage || !kisdetweaks$editor.text.equals(text)) {
             kisdetweaks$editor.reset(text);
-            kisdetweaks$page = currPage;
+            kisdetweaks$page = currentPage;
         }
     }
 
     @Unique private boolean kisdetweaks$allowed(String text) {
         // Preserve vanilla's page limits and its cursor-height allowance.
         return text.length() < 256
-                && BookEditor.lines(text, fontRenderer::getStringWidth).size() * fontRenderer.FONT_HEIGHT <= 128
-                && fontRenderer.getWordWrappedHeight(text + "\u00a70_", 118) <= 128;
+                && BookEditor.lines(text, textRenderer::getWidth).size() * textRenderer.fontHeight <= 128
+                && textRenderer.splitAndGetHeight(text + "\u00a70_", 118) <= 128;
     }
 
-    @Inject(method = "keyTyped(CI)V", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "keyPressed(CI)V", at = @At("HEAD"), cancellable = true)
     private void kisdetweaks$editPage(char typedChar, int keyCode, CallbackInfo ci) {
-        if (!Configs.Generic.BETTER_BOOKS_ENABLED.getBooleanValue() || bookGettingSigned) return;
-        if (!bookIsUnsigned) {
-            if (GuiScreen.isKeyComboCtrlC(keyCode)) {
-                GuiScreen.setClipboardString(kisdetweaks$currentPage());
+        if (!Configs.Generic.BETTER_BOOKS_ENABLED.getBooleanValue() || signing) return;
+        if (!unsigned) {
+            if (Screen.isCopy(keyCode)) {
+                Screen.setClipboard(kisdetweaks$currentPage());
                 ci.cancel();
             }
             return;
@@ -69,27 +69,27 @@ public abstract class MixinGuiScreenBook extends GuiScreen {
         if (keyCode == Keyboard.KEY_ESCAPE) return;
         kisdetweaks$sync();
         BookEditor editor = kisdetweaks$editor;
-        boolean shift = GuiScreen.isShiftKeyDown();
-        boolean ctrl = GuiScreen.isCtrlKeyDown();
-        if (GuiScreen.isKeyComboCtrlA(keyCode)) {
+        boolean shift = Screen.isShiftDown();
+        boolean ctrl = Screen.isControlDown();
+        if (Screen.isSelectAll(keyCode)) {
             editor.move(0, false);
             editor.move(editor.text.length(), true);
-        } else if (GuiScreen.isKeyComboCtrlC(keyCode) || GuiScreen.isKeyComboCtrlX(keyCode)) {
-            GuiScreen.setClipboardString(editor.selected());
-            if (GuiScreen.isKeyComboCtrlX(keyCode)) editor.replace("", this::kisdetweaks$allowed);
-        } else if (GuiScreen.isKeyComboCtrlV(keyCode)) {
-            String pasted = GuiScreen.getClipboardString().replace("\r\n", "\n").replace('\r', '\n');
+        } else if (Screen.isCopy(keyCode) || Screen.isCut(keyCode)) {
+            Screen.setClipboard(editor.selected());
+            if (Screen.isCut(keyCode)) editor.replace("", this::kisdetweaks$allowed);
+        } else if (Screen.isPaste(keyCode)) {
+            String pasted = Screen.getClipboard().replace("\r\n", "\n").replace('\r', '\n');
             StringBuilder clean = new StringBuilder();
             for (char c : pasted.toCharArray()) {
-                if (c == '\n' || ChatAllowedCharacters.isAllowedCharacter(c)) clean.append(c);
+                if (c == '\n' || SharedConstants.isValidChatChar(c)) clean.append(c);
             }
             if (clean.length() > 0) editor.replace(clean.toString(), this::kisdetweaks$allowed);
         } else if (keyCode == Keyboard.KEY_LEFT || keyCode == Keyboard.KEY_RIGHT) {
             editor.horizontal(keyCode == Keyboard.KEY_LEFT ? -1 : 1, shift, ctrl);
         } else if (keyCode == Keyboard.KEY_UP || keyCode == Keyboard.KEY_DOWN) {
-            editor.vertical(keyCode == Keyboard.KEY_UP ? -1 : 1, shift, fontRenderer::getStringWidth);
+            editor.vertical(keyCode == Keyboard.KEY_UP ? -1 : 1, shift, textRenderer::getWidth);
         } else if (keyCode == Keyboard.KEY_HOME || keyCode == Keyboard.KEY_END) {
-            List<Line> lines = editor.lines(fontRenderer::getStringWidth);
+            List<Line> lines = editor.lines(textRenderer::getWidth);
             Line line = lines.get(editor.line(lines));
             editor.move(keyCode == Keyboard.KEY_HOME ? (ctrl ? 0 : line.start)
                     : (ctrl ? editor.text.length() : line.end), shift);
@@ -97,42 +97,42 @@ public abstract class MixinGuiScreenBook extends GuiScreen {
             editor.delete(keyCode == Keyboard.KEY_BACK ? -1 : 1, ctrl, this::kisdetweaks$allowed);
         } else if (keyCode == Keyboard.KEY_RETURN || keyCode == Keyboard.KEY_NUMPADENTER) {
             editor.replace("\n", this::kisdetweaks$allowed);
-        } else if (!ctrl && ChatAllowedCharacters.isAllowedCharacter(typedChar)) {
+        } else if (!ctrl && SharedConstants.isValidChatChar(typedChar)) {
             editor.replace(Character.toString(typedChar), this::kisdetweaks$allowed);
         }
-        if (!editor.text.equals(kisdetweaks$currentPage()) && bookPages != null
-                && currPage >= 0 && currPage < bookPages.tagCount()) {
-            bookPages.set(currPage, new NBTTagString(editor.text));
-            bookIsModified = true;
+        if (!editor.text.equals(kisdetweaks$currentPage()) && pagesNbt != null
+                && currentPage >= 0 && currentPage < pagesNbt.size()) {
+            pagesNbt.setElement(currentPage, new NbtString(editor.text));
+            dirty = true;
         }
         ci.cancel();
     }
 
-    @Redirect(method = "drawScreen", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/FontRenderer;drawSplitString(Ljava/lang/String;IIII)V"))
-    private void kisdetweaks$drawEditor(FontRenderer font, String text, int x, int y, int wrapWidth, int color) {
+    @Redirect(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/render/TextRenderer;splitAndDraw(Ljava/lang/String;IIII)V"))
+    private void kisdetweaks$drawEditor(TextRenderer font, String text, int x, int y, int wrapWidth, int color) {
         if (!kisdetweaks$editing()) {
-            font.drawSplitString(text, x, y, wrapWidth, color);
+            font.splitAndDraw(text, x, y, wrapWidth, color);
             return;
         }
         kisdetweaks$sync();
         BookEditor editor = kisdetweaks$editor;
-        List<Line> lines = editor.lines(font::getStringWidth);
+        List<Line> lines = editor.lines(font::getWidth);
         int cursorRow = editor.line(lines);
         for (int row = 0; row < lines.size(); row++) {
             Line line = lines.get(row);
-            int top = y + row * font.FONT_HEIGHT;
+            int top = y + row * font.fontHeight;
             int start = Math.max(line.start, editor.start());
             int end = Math.min(line.end, editor.end());
             if (start < end) {
-                int left = x + font.getStringWidth(editor.text.substring(line.start, start));
-                int right = x + font.getStringWidth(editor.text.substring(line.start, end));
-                drawRect(left, top - 1, right, top + font.FONT_HEIGHT, 0x806699FF);
+                int left = x + font.getWidth(editor.text.substring(line.start, start));
+                int right = x + font.getWidth(editor.text.substring(line.start, end));
+                fill(left, top - 1, right, top + font.fontHeight, 0x806699FF);
             }
-            font.drawString(editor.text.substring(line.start, line.end), x, top, color);
-            if (row == cursorRow && updateCount / 6 % 2 == 0) {
-                int caret = x + font.getStringWidth(editor.text.substring(line.start, Math.min(editor.cursor, line.end)));
-                drawRect(caret, top - 1, caret + 1, top + font.FONT_HEIGHT - 1, 0xFF000000);
+            font.draw(editor.text.substring(line.start, line.end), x, top, color);
+            if (row == cursorRow && tickCounter / 6 % 2 == 0) {
+                int caret = x + font.getWidth(editor.text.substring(line.start, Math.min(editor.cursor, line.end)));
+                fill(caret, top - 1, caret + 1, top + font.fontHeight - 1, 0xFF000000);
             }
         }
     }
@@ -143,10 +143,10 @@ public abstract class MixinGuiScreenBook extends GuiScreen {
         if (button != 0 || !kisdetweaks$editing() || mouseX < x || mouseX > x + 116
                 || mouseY < 34 || mouseY >= 162) return;
         kisdetweaks$sync();
-        List<Line> lines = kisdetweaks$editor.lines(fontRenderer::getStringWidth);
-        int row = Math.min(lines.size() - 1, (mouseY - 34) / fontRenderer.FONT_HEIGHT);
+        List<Line> lines = kisdetweaks$editor.lines(textRenderer::getWidth);
+        int row = Math.min(lines.size() - 1, (mouseY - 34) / textRenderer.fontHeight);
         kisdetweaks$editor.move(kisdetweaks$editor.atX(lines.get(row), mouseX - x,
-                fontRenderer::getStringWidth), GuiScreen.isShiftKeyDown());
+                textRenderer::getWidth), Screen.isShiftDown());
         ci.cancel();
     }
 }

@@ -1,11 +1,11 @@
 package xyz.kisde.kisdetweaks.mixins.Tweaks.anvilRenameCopy;
 
-import net.minecraft.client.gui.GuiRepair;
-import net.minecraft.client.gui.GuiTextField;
-import net.minecraft.client.gui.inventory.GuiContainer;
-import net.minecraft.inventory.Container;
-import net.minecraft.inventory.ContainerRepair;
-import net.minecraft.inventory.Slot;
+import net.minecraft.client.gui.screen.inventory.menu.AnvilScreen;
+import net.minecraft.client.gui.screen.inventory.menu.InventoryMenuScreen;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.inventory.menu.AnvilMenu;
+import net.minecraft.inventory.menu.InventoryMenu;
+import net.minecraft.inventory.slot.InventorySlot;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -14,27 +14,27 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
 import xyz.kisde.kisdetweaks.util.ClipBoardHelper;
 
-@Mixin(GuiRepair.class)
-public abstract class MixinGuiRepair extends GuiContainer {
-    @Shadow private GuiTextField nameField;
+@Mixin(AnvilScreen.class)
+public abstract class MixinGuiRepair extends InventoryMenuScreen {
+    @Shadow private TextFieldWidget renameTextField;
 
-    @Shadow @Final private ContainerRepair anvil;
+    @Shadow @Final private AnvilMenu menu;
 
-    public MixinGuiRepair(Container inventorySlotsIn) {
+    public MixinGuiRepair(InventoryMenu inventorySlotsIn) {
         super(inventorySlotsIn);
     }
 
     @Redirect(
-            method = "sendSlotContents",
+            method = "onSlotChanged",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiTextField;setText(Ljava/lang/String;)V"
+                    target = "Lnet/minecraft/client/gui/widget/TextFieldWidget;setText(Ljava/lang/String;)V"
             )
     )
-    private void setNameToClipboard(GuiTextField instance, String textIn) {
-        Slot slot = this.anvil.getSlot(0);
+    private void setNameToClipboard(TextFieldWidget instance, String textIn) {
+        InventorySlot slot = this.menu.getSlot(0);
 
-        if (TweaksToggle.ANVIL_RENAME_COPY.getBooleanValue() && slot != null && slot.getHasStack()){
+        if (TweaksToggle.ANVIL_RENAME_COPY.getBooleanValue() && slot != null && slot.hasItem()){
             String clipboard = ClipBoardHelper.getClipBoardString();
             instance.setText(clipboard != null ? clipboard : textIn);
         } else {

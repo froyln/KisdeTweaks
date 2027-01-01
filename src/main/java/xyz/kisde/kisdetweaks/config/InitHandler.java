@@ -1,10 +1,10 @@
 package xyz.kisde.kisdetweaks.config;
 
-import fi.dy.masa.malilib.config.JsonModConfig;
-import fi.dy.masa.malilib.event.InitializationHandler;
-import fi.dy.masa.malilib.event.dispatch.InitializationDispatcherImpl;
-import fi.dy.masa.malilib.gui.config.ConfigSearchInfo;
-import fi.dy.masa.malilib.registry.Registry;
+import malilib.config.JsonModConfig;
+import malilib.event.InitializationHandler;
+import malilib.event.dispatch.InitializationDispatcherImpl;
+import malilib.gui.config.ConfigSearchInfo;
+import malilib.registry.Registry;
 import xyz.kisde.kisdetweaks.Reference;
 import xyz.kisde.kisdetweaks.config.option.EntityListConfig;
 import xyz.kisde.kisdetweaks.config.option.EntityListConfigWidget;
@@ -18,6 +18,12 @@ import xyz.kisde.kisdetweaks.input.KisdeTweaksHotkeyProvider;
 import xyz.kisde.kisdetweaks.input.MouseInputHandlerImpl;
 
 public class InitHandler implements InitializationHandler {
+    private final xyz.kisde.kisdetweaks.LiteModKisdeTweaks mod;
+
+    public InitHandler(xyz.kisde.kisdetweaks.LiteModKisdeTweaks mod) {
+        this.mod = mod;
+    }
+
     /**
      * This method will be called for any registered {@link InitializationHandler}
      * when the game has been initialized and the mods can register their keybinds and configs
@@ -29,13 +35,14 @@ public class InitHandler implements InitializationHandler {
      */
     @Override
     public void registerModHandlers() {
-        ((net.minecraft.client.resources.IReloadableResourceManager) net.minecraft.client.Minecraft.getMinecraft().getResourceManager())
-                .registerReloadListener(new xyz.kisde.kisdetweaks.util.RedstoneColors());
+        xyz.kisde.kisdetweaks.util.RawInput.init();
+        ((net.minecraft.client.resource.manager.ReloadableResourceManager) net.minecraft.client.Minecraft.getInstance().getResourceManager())
+                .addListener(new xyz.kisde.kisdetweaks.util.RedstoneColors());
         //cfgs
         Registry.CONFIG_MANAGER.registerConfigHandler(new JsonModConfig(Reference.MOD_INFO, Configs.CURRENT_VERSION, Configs.CATEGORIES));
 
         Registry.CONFIG_SCREEN.registerConfigScreenFactory(Reference.MOD_INFO, ConfigScreen::create);
-        Registry.CONFIG_TAB.registerConfigTabProvider(Reference.MOD_INFO, ConfigScreen::getConfigTabs);
+        Registry.CONFIG_TAB.registerConfigTabSupplier(Reference.MOD_INFO, ConfigScreen::getConfigTabs);
 
         //widgets
         //tweaks
@@ -59,6 +66,21 @@ public class InitHandler implements InitializationHandler {
         //Haven't use these two yet, so just leave them here?
         //Registry.INPUT_DISPATCHER.registerKeyboardInputHandler(KeyboardInputHandlerImpl.INSTANCE);
         Registry.INPUT_DISPATCHER.registerMouseClickHandler(new MouseInputHandlerImpl());
+
+        Registry.TICK_EVENT_DISPATCHER.registerClientTickHandler(mod::onTick);
+        // Client ticks stop outside a world, so leaving a world has to be handled here
+        Registry.CLIENT_WORLD_CHANGE_EVENT_DISPATCHER.registerClientWorldChangeHandler(new malilib.event.ClientWorldChangeHandler() {
+            @Override
+            public void onPostClientWorldChange(net.minecraft.client.world.ClientWorld worldBefore, net.minecraft.client.world.ClientWorld worldAfter) {
+                if (worldAfter == null) mod.onTick();
+            }
+        });
+        Registry.RENDER_EVENT_DISPATCHER.registerWorldPostRenderer(new malilib.event.PostWorldRenderer() {
+            @Override
+            public void onPostWorldRender(malilib.render.RenderContext ctx, float partialTicks) {
+                xyz.kisde.kisdetweaks.util.PistonPreview.render(partialTicks);
+            }
+        });
 
         //hotkey callback
         Actions.init();

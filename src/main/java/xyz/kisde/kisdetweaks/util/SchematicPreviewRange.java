@@ -1,9 +1,9 @@
 package xyz.kisde.kisdetweaks.util;
 
-import fi.dy.masa.malilib.config.value.LayerMode;
-import fi.dy.masa.malilib.util.position.LayerRange;
-import net.minecraft.util.EnumFacing.Axis;
+import malilib.config.value.LayerMode;
+import malilib.util.position.LayerRange;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction.Axis;
 
 public final class SchematicPreviewRange {
     private final Axis axis;

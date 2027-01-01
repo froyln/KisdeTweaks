@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.PriorityBlockingQueue;
-import net.minecraft.client.renderer.chunk.RenderChunk;
+import net.minecraft.client.render.world.RenderChunk;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,7 +26,7 @@ import xyz.kisde.kisdetweaks.util.SchematicBuildStats;
 import xyz.kisde.kisdetweaks.util.SchematicWorkerLifecycle;
 
 @Pseudo
-@Mixin(targets = "fi.dy.masa.litematica.render.schematic.ChunkRenderDispatcherLitematica", remap = false)
+@Mixin(targets = "litematica.render.schematic.ChunkRenderDispatcherLitematica", remap = false)
 public abstract class MixinLitematicaRenderDispatcher implements SchematicWorkerLifecycle.Dispatcher {
     @Shadow(remap = false) @Final private List<Thread> listWorkerThreads;
     @Shadow(remap = false) @Final private PriorityBlockingQueue<?> queueChunkUpdates;
@@ -84,7 +84,7 @@ public abstract class MixinLitematicaRenderDispatcher implements SchematicWorker
     }
 
     @ModifyConstant(method = "<init>()V", constant = @Constant(intValue = 1), slice = @Slice(
-            from = @At(value = "FIELD", target = "Lfi/dy/masa/litematica/render/schematic/ChunkRenderDispatcherLitematica;countRenderBuilders:I", opcode = Opcodes.PUTFIELD),
+            from = @At(value = "FIELD", target = "Llitematica/render/schematic/ChunkRenderDispatcherLitematica;countRenderBuilders:I", opcode = Opcodes.PUTFIELD),
             to = @At(value = "CONSTANT", args = "stringValue=Creating {} render threads")),
             remap = false, require = 0, allow = 1)
     private int kisdetweaks$workerStartThreshold(int original) {

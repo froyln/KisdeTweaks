@@ -1,7 +1,7 @@
 package xyz.kisde.kisdetweaks.mixins.Fixes;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.screen.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,12 +12,12 @@ import xyz.kisde.kisdetweaks.util.MenuHotkeyGuard;
 
 @Mixin(Minecraft.class)
 public abstract class MixinMinecraftMenuHotkeys {
-    @Shadow public GuiScreen currentScreen;
+    @Shadow public Screen screen;
 
-    @Inject(method = "displayGuiScreen", at = @At("HEAD"), cancellable = true, require = 1)
-    private void kisdetweaks$keepOpenMenu(GuiScreen next, CallbackInfo ci) {
+    @Inject(method = "openScreen", at = @At("HEAD"), cancellable = true, require = 1)
+    private void kisdetweaks$keepOpenMenu(Screen next, CallbackInfo ci) {
         if (Configs.Fixes.MALILIB_MENU_HOTKEY_FIX.getBooleanValue()
-                && MenuHotkeyGuard.shouldBlock(currentScreen, next)) {
+                && MenuHotkeyGuard.shouldBlock(screen, next)) {
             ci.cancel();
         }
     }

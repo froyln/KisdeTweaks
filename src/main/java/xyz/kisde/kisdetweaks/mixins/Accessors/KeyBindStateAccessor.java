@@ -1,6 +1,6 @@
 package xyz.kisde.kisdetweaks.mixins.Accessors;
 
-import fi.dy.masa.malilib.input.KeyBindImpl;
+import malilib.input.KeyBindImpl;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 

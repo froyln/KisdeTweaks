@@ -14,11 +14,11 @@ import xyz.kisde.kisdetweaks.util.ItemScrollerMassCrafting;
 public abstract class MixinItemScrollerKeybindCallbacks {
     @Inject(method = "onTick", require = 0, cancellable = true,
             at = @At(value = "INVOKE",
-                    target = "Lfi/dy/masa/itemscroller/util/InventoryUtils;tryClearCursor(Lbmg;Lbib;)V",
+                    target = "Lfi/dy/masa/itemscroller/util/InventoryUtils;tryClearCursor(Lnet/minecraft/client/gui/screen/inventory/menu/InventoryMenuScreen;Lnet/minecraft/client/Minecraft;)V",
                     ordinal = 0))
-    private void kisdetweaks$safeMassCraft(Minecraft mc, CallbackInfo ci) {
+    private void kisdetweaks$safeMassCraft(CallbackInfo ci) {
         if (Configs.Fixes.ITEM_SCROLLER_MASS_CRAFTING_FIX.getBooleanValue()
-                && ItemScrollerMassCrafting.runMassCraftTick(mc)) {
+                && ItemScrollerMassCrafting.runMassCraftTick(Minecraft.getInstance())) {
             ci.cancel();
         }
     }

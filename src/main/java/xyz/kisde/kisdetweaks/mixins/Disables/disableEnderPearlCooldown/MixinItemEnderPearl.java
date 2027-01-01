@@ -1,14 +1,13 @@
 package xyz.kisde.kisdetweaks.mixins.Disables.disableEnderPearlCooldown;
 
+import net.minecraft.item.EnderPearlItem;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemEnderPearl;
-import net.minecraft.util.CooldownTracker;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
 
-@Mixin(ItemEnderPearl.class)
+@Mixin(EnderPearlItem.class)
 public abstract class MixinItemEnderPearl {
     /*@Redirect(
             method = "onItemRightClick",

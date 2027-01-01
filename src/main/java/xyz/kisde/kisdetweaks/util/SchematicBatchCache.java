@@ -1,6 +1,5 @@
 package xyz.kisde.kisdetweaks.util;
 
-import fi.dy.masa.malilib.overlay.message.MessageDispatcher;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -9,9 +8,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.client.renderer.chunk.RenderChunk;
-import net.minecraft.client.renderer.vertex.VertexBuffer;
-import net.minecraft.util.BlockRenderLayer;
+import malilib.overlay.message.MessageDispatcher;
+import net.minecraft.client.render.block.BlockLayer;
+import net.minecraft.client.render.vertex.VertexBuffer;
+import net.minecraft.client.render.world.RenderChunk;
 import net.minecraft.util.math.BlockPos;
 import xyz.kisde.kisdetweaks.LiteModKisdeTweaks;
 
@@ -20,9 +20,9 @@ public final class SchematicBatchCache {
     private static final int GROUP_BYTE_BUDGET = 1024 * 1024;
     private static final int MAX_GROUPS_PER_LAYER = 12;
     private static final Comparator<RenderChunk> SECTION_ORDER =
-            Comparator.comparingLong(chunk -> chunk.getPosition().toLong());
-    private static final Map<BlockRenderLayer, LinkedHashMap<BlockPos, Entry>> CACHE =
-            new EnumMap<>(BlockRenderLayer.class);
+            Comparator.comparingLong(chunk -> chunk.getOrigin().toLong());
+    private static final Map<BlockLayer, LinkedHashMap<BlockPos, Entry>> CACHE =
+            new EnumMap<>(BlockLayer.class);
     private static boolean canBuild;
     private static boolean active;
     private static boolean failed;
@@ -35,8 +35,8 @@ public final class SchematicBatchCache {
         if (!active) clear();
     }
 
-    public static boolean canDraw(BlockRenderLayer layer) {
-        return active && layer != BlockRenderLayer.TRANSLUCENT;
+    public static boolean canDraw(BlockLayer layer) {
+        return active && layer != BlockLayer.TRANSLUCENT;
     }
 
     public static BlockPos anchor(BlockPos position) {
@@ -45,7 +45,7 @@ public final class SchematicBatchCache {
                 Math.floorDiv(position.getZ(), GROUP_SIZE) * GROUP_SIZE);
     }
 
-    public static VertexBuffer get(BlockRenderLayer layer, BlockPos anchor, List<RenderChunk> chunks,
+    public static VertexBuffer get(BlockLayer layer, BlockPos anchor, List<RenderChunk> chunks,
                                    Set<BlockPos> visibleGroups) {
         if (!canDraw(layer) || chunks.size() < 2) return null;
         // The renderer supplies a camera-dependent order, which can change without changing any vertices.
@@ -64,10 +64,10 @@ public final class SchematicBatchCache {
         int[] revisions = new int[chunks.size()];
         for (int i = 0; i < chunks.size(); i++) {
             RenderChunk chunk = chunks.get(i);
-            VertexBuffer buffer = chunk.getVertexBufferByLayer(layer.ordinal());
+            VertexBuffer buffer = chunk.getBuffer(layer.ordinal());
             if (!(buffer instanceof SchematicVertexRevision)) return null;
             revisions[i] = ((SchematicVertexRevision) buffer).kisdetweaks$vertexRevision();
-            sources.add(new SchematicVertexBatch.Source(buffer, chunk.getPosition()));
+            sources.add(new SchematicVertexBatch.Source(buffer, chunk.getOrigin()));
         }
 
         int bytes = SchematicVertexBatch.measure(sources, GROUP_BYTE_BUDGET);
@@ -116,20 +116,20 @@ public final class SchematicBatchCache {
             this.revisions = revisions;
         }
 
-        private boolean matches(BlockRenderLayer layer, List<RenderChunk> chunks) {
+        private boolean matches(BlockLayer layer, List<RenderChunk> chunks) {
             if (sources.size() != chunks.size()) return false;
             for (int i = 0; i < chunks.size(); i++) {
                 RenderChunk chunk = chunks.get(i);
                 SchematicVertexBatch.Source source = sources.get(i);
-                VertexBuffer buffer = chunk.getVertexBufferByLayer(layer.ordinal());
-                if (buffer != source.buffer || !source.origin.equals(chunk.getPosition())
+                VertexBuffer buffer = chunk.getBuffer(layer.ordinal());
+                if (buffer != source.buffer || !source.origin.equals(chunk.getOrigin())
                         || revisions[i] != ((SchematicVertexRevision) buffer).kisdetweaks$vertexRevision()) return false;
             }
             return true;
         }
 
         private void close() {
-            if (batch != null) batch.deleteGlBuffers();
+            if (batch != null) batch.delete();
         }
     }
 }

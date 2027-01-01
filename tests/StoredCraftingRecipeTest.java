@@ -1,20 +1,20 @@
 import java.lang.reflect.Field;
 import java.util.Arrays;
-import net.minecraft.client.multiplayer.WorldClient;
-import net.minecraft.init.Blocks;
-import net.minecraft.init.Bootstrap;
-import net.minecraft.init.Items;
+import net.minecraft.Bootstrap;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.world.World;
 import sun.misc.Unsafe;
 import xyz.kisde.kisdetweaks.util.StoredCraftingRecipe;
 
 public class StoredCraftingRecipeTest {
     public static void main(String[] args) throws Exception {
-        Bootstrap.register();
+        Bootstrap.init();
         Field field = Unsafe.class.getDeclaredField("theUnsafe");
         field.setAccessible(true);
-        World world = (World) ((Unsafe) field.get(null)).allocateInstance(WorldClient.class);
+        World world = (World) ((Unsafe) field.get(null)).allocateInstance(ClientWorld.class);
 
         ItemStack[] table = new ItemStack[9];
         Arrays.fill(table, ItemStack.EMPTY);
@@ -33,11 +33,11 @@ public class StoredCraftingRecipeTest {
         table[0] = new ItemStack(Items.GUNPOWDER);
         table[8] = new ItemStack(Items.PAPER);
         ItemStack fireworks = new ItemStack(Items.FIREWORKS, 3);
-        net.minecraft.nbt.NBTTagCompound tag = new net.minecraft.nbt.NBTTagCompound();
-        net.minecraft.nbt.NBTTagCompound flight = new net.minecraft.nbt.NBTTagCompound();
-        flight.setByte("Flight", (byte) 1);
-        tag.setTag("Fireworks", flight);
-        fireworks.setTagCompound(tag);
+        net.minecraft.nbt.NbtCompound tag = new net.minecraft.nbt.NbtCompound();
+        net.minecraft.nbt.NbtCompound flight = new net.minecraft.nbt.NbtCompound();
+        flight.putByte("Flight", (byte) 1);
+        tag.put("Fireworks", flight);
+        fireworks.setNbt(tag);
         assert recipe(table, fireworks).getInventoryRecipeItems(world).length == 4;
         System.out.println("StoredCraftingRecipeTest passed");
     }

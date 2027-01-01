@@ -6,7 +6,7 @@ import xyz.kisde.kisdetweaks.config.Configs;
 import xyz.kisde.kisdetweaks.mixins.Accessors.MinecraftAccessor;
 
 public final class TweakerooFreeCameraHud {
-    public static final String TWEAKEROO_CAMERA_ENTITY_CLASS = "fi.dy.masa.tweakeroo.util.CameraEntity";
+    public static final String TWEAKEROO_CAMERA_ENTITY_CLASS = "tweakeroo.util.CameraEntity";
 
     private TweakerooFreeCameraHud() { }
 

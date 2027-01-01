@@ -1,24 +1,24 @@
 package xyz.kisde.kisdetweaks.util;
 
-import fi.dy.masa.malilib.overlay.message.MessageDispatcher;
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.launchwrapper.Launch;
-import org.objectweb.asm.ClassReader;
+import malilib.overlay.message.MessageDispatcher;
+import net.fabricmc.loader.api.FabricLoader;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
+import org.spongepowered.asm.service.MixinService;
 import xyz.kisde.kisdetweaks.LiteModKisdeTweaks;
 
 public final class SchematicMixinCompatibility implements IMixinConfigPlugin {
-    private static final String LITEMATICA = "fi.dy.masa.litematica.";
-    private static final String RENDER = "Lfi/dy/masa/litematica/render/schematic/";
+    private static final String LITEMATICA = "litematica.";
+    private static final String RENDER = "Llitematica/render/schematic/";
     private static final String CHUNK = RENDER + "RenderChunkSchematicVbo;";
     private static final String TASK = RENDER + "ChunkCompileTaskGeneratorSchematic;";
-    private static final String PLACEMENT = "Lfi/dy/masa/litematica/schematic/placement/SchematicPlacement;";
+    private static final String PLACEMENT = "Llitematica/schematic/placement/SchematicPlacement;";
     private static volatile boolean reportMismatch;
     private Boolean supported;
 
@@ -32,7 +32,7 @@ public final class SchematicMixinCompatibility implements IMixinConfigPlugin {
     private static boolean checkInstalledLayout() {
         try {
             ClassNode dispatcher = read("render.schematic.ChunkRenderDispatcherLitematica");
-            if (dispatcher == null && Launch.classLoader.getClassBytes(LITEMATICA + "Litematica") == null) return false;
+            if (dispatcher == null && !FabricLoader.getInstance().isModLoaded("litematica")) return false;
             if (hasFields(dispatcher, "listWorkerThreads:Ljava/util/List;", "queueChunkUploads:Ljava/util/Queue;",
                     "queueChunkUpdates:Ljava/util/concurrent/PriorityBlockingQueue;",
                     "queueFreeRenderBuilders:Ljava/util/concurrent/BlockingQueue;", "countRenderBuilders:I")
@@ -43,7 +43,7 @@ public final class SchematicMixinCompatibility implements IMixinConfigPlugin {
                     && hasMethods(read("render.schematic.RenderChunkSchematicVbo"),
                     "getChunkRenderData()" + RENDER + "CompiledChunkSchematic;", "rebuildChunk(FFF" + TASK + ")V")
                     && hasMethods(read("schematic.placement.SchematicPlacementManager"), "processQueuedChunks()Z",
-                    "setOrigin(" + PLACEMENT + "Let;)V")) {
+                    "setOrigin(" + PLACEMENT + "Lnet/minecraft/util/math/BlockPos;)V")) {
                 return true;
             }
         } catch (IOException | RuntimeException e) {
@@ -55,11 +55,11 @@ public final class SchematicMixinCompatibility implements IMixinConfigPlugin {
     }
 
     private static ClassNode read(String relativeName) throws IOException {
-        byte[] bytes = Launch.classLoader.getClassBytes(LITEMATICA + relativeName);
-        if (bytes == null) return null;
-        ClassNode node = new ClassNode();
-        new ClassReader(bytes).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        return node;
+        try {
+            return MixinService.getService().getBytecodeProvider().getClassNode(LITEMATICA + relativeName);
+        } catch (ClassNotFoundException e) {
+            return null;
+        }
     }
 
     private static boolean hasMethods(ClassNode node, String... signatures) {
@@ -67,7 +67,8 @@ public final class SchematicMixinCompatibility implements IMixinConfigPlugin {
         for (String signature : signatures) {
             boolean found = false;
             for (MethodNode method : node.methods) {
-                String descriptor = method.desc.replace("Lnet/minecraft/util/math/BlockPos;", "Let;");
+                // The name of BlockPos depends on the names the game runs with
+                String descriptor = method.desc.replaceAll("Lnet/minecraft/[^;]*;", "Lnet/minecraft/util/math/BlockPos;");
                 if (signature.equals(method.name + descriptor)) {
                     found = true;
                     break;
@@ -103,6 +104,6 @@ public final class SchematicMixinCompatibility implements IMixinConfigPlugin {
     @Override public String getRefMapperConfig() { return null; }
     @Override public List<String> getMixins() { return null; }
     @Override public void acceptTargets(Set<String> mine, Set<String> others) {}
-    @Override public void preApply(String target, org.spongepowered.asm.lib.tree.ClassNode node, String mixin, IMixinInfo info) {}
-    @Override public void postApply(String target, org.spongepowered.asm.lib.tree.ClassNode node, String mixin, IMixinInfo info) {}
+    @Override public void preApply(String target, ClassNode node, String mixin, IMixinInfo info) {}
+    @Override public void postApply(String target, ClassNode node, String mixin, IMixinInfo info) {}
 }

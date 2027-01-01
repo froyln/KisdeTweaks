@@ -1,6 +1,6 @@
 package xyz.kisde.kisdetweaks.mixins.Optimizations;
 
-import fi.dy.masa.malilib.overlay.message.MessageDispatcher;
+import malilib.overlay.message.MessageDispatcher;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,8 +17,8 @@ import xyz.kisde.kisdetweaks.util.SchematicRenderMemory;
 
 @Pseudo
 @Mixin(targets = {
-        "fi.dy.masa.litematica.render.schematic.RenderListSchematic",
-        "fi.dy.masa.litematica.render.schematic.VboRenderListSchematic"
+        "litematica.render.schematic.RenderListSchematic",
+        "litematica.render.schematic.VboRenderListSchematic"
 }, remap = false)
 public abstract class MixinLitematicaOverlayLists {
     @Unique private static boolean kisdetweaks$outlineFilterFailed;
@@ -27,15 +27,15 @@ public abstract class MixinLitematicaOverlayLists {
         if (kisdetweaks$outlineFilterFailed || !Configs.Optimizations.isEnabled(Configs.Optimizations.LITEMATICA_REDUCE_DISTANT_OUTLINES)
                 || !"OUTLINE".equals(overlayType.name()) || SchematicRenderMemory.isLow()) return;
 
-        Minecraft mc = Minecraft.getMinecraft();
+        Minecraft mc = Minecraft.getInstance();
         if (mc == null) return;
-        Entity camera = mc.getRenderViewEntity();
+        Entity camera = mc.getCamera();
         if (camera == null) return;
 
         if ((Object) this instanceof SchematicOutlineList) {
             try {
-                ((SchematicOutlineList) (Object) this).kisdetweaks$filterOutlines(camera, mc.getRenderPartialTicks(),
-                        mc.gameSettings.renderDistanceChunks * 8.0);
+                ((SchematicOutlineList) (Object) this).kisdetweaks$filterOutlines(camera, mc.getPartialTick(),
+                        mc.options.viewDistance * 8.0);
             } catch (RuntimeException | LinkageError e) {
                 kisdetweaks$outlineFilterFailed = true;
                 LiteModKisdeTweaks.LOGGER.warn("Disabling distant outline filtering for this renderer", e);

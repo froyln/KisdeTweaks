@@ -1,19 +1,19 @@
 package xyz.kisde.kisdetweaks.mixins.Tweaks.reducedBossBar;
 
-import net.minecraft.client.gui.GuiBossOverlay;
+import net.minecraft.client.gui.overlay.BossEventOverlay;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
 
-@Mixin(GuiBossOverlay.class)
+@Mixin(BossEventOverlay.class)
 public abstract class MixinGuiBossOverlay {
     @Inject(
-            method = "renderBossHealth",
+            method = "render",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/ScaledResolution;getScaledHeight()I"
+                    target = "Lnet/minecraft/client/render/Window;getHeight()I"
             ),
             cancellable = true
     )

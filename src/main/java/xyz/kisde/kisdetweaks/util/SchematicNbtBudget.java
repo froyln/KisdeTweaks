@@ -3,10 +3,10 @@ package xyz.kisde.kisdetweaks.util;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.Deque;
-import net.minecraft.nbt.NBTSizeTracker;
-import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtReadLimiter;
 
-public final class SchematicNbtBudget extends NBTSizeTracker {
+public final class SchematicNbtBudget extends NbtReadLimiter {
     private static final long MIB = 1024L * 1024L;
     private long remainingBits;
     private final Deque<String> path;
@@ -60,11 +60,11 @@ public final class SchematicNbtBudget extends NBTSizeTracker {
         read(bits - length * 32L);
     }
 
-    public void checkSpongeConversion(NBTTagCompound tag, boolean pagedBacking) throws IOException {
-        if (!tag.hasKey("BlockData", 7) || !tag.hasKey("Palette", 10)) return;
-        int width = tag.getInteger("Width");
-        int height = tag.getInteger("Height");
-        int length = tag.getInteger("Length");
+    public void checkSpongeConversion(NbtCompound tag, boolean pagedBacking) throws IOException {
+        if (!tag.contains("BlockData", 7) || !tag.contains("Palette", 10)) return;
+        int width = tag.getInt("Width");
+        int height = tag.getInt("Height");
+        int length = tag.getInt("Length");
         if (width <= 0 || height <= 0 || length <= 0) return;
 
         byte[] encoded = tag.getByteArray("BlockData");
@@ -72,7 +72,7 @@ public final class SchematicNbtBudget extends NBTSizeTracker {
         // Each declared block needs at least one byte in the Sponge varint stream.
         if (plane > encoded.length / length) throw new LimitExceeded();
         long blocks = plane * length;
-        int paletteSize = tag.getCompoundTag("Palette").getKeySet().size();
+        int paletteSize = tag.getCompound("Palette").getKeys().size();
         if (paletteSize == 0) throw new LimitExceeded();
         int bits = Math.max(2, 32 - Integer.numberOfLeadingZeros(paletteSize - 1));
         long packedBytes = ((blocks * bits + 63) / 64) * Long.BYTES;
@@ -94,8 +94,8 @@ public final class SchematicNbtBudget extends NBTSizeTracker {
         }
     }
 
-    public void checkSchematicaConversion(NBTTagCompound tag) throws IOException {
-        if (!tag.hasKey("Blocks", 7) || !tag.hasKey("Data", 7)) return;
+    public void checkSchematicaConversion(NbtCompound tag) throws IOException {
+        if (!tag.contains("Blocks", 7) || !tag.contains("Data", 7)) return;
         int width = tag.getShort("Width");
         int height = tag.getShort("Height");
         int length = tag.getShort("Length");
@@ -106,7 +106,7 @@ public final class SchematicNbtBudget extends NBTSizeTracker {
         if (tag.getByteArray("Blocks").length != volume || tag.getByteArray("Data").length != volume) {
             throw new IOException("Schematica block arrays do not match the declared dimensions");
         }
-        boolean extended = tag.hasKey("AddBlocks", 7);
+        boolean extended = tag.contains("AddBlocks", 7);
         if (extended && tag.getByteArray("AddBlocks").length != (volume + 1) / 2) {
             throw new IOException("Schematica AddBlocks array does not match the declared dimensions");
         }

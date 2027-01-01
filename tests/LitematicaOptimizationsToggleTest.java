@@ -1,10 +1,10 @@
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.util.FrameTimer;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.client.FrameTimeLogger;
+import net.minecraft.client.render.vertex.BufferBuilder;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.WorldView;
 import xyz.kisde.kisdetweaks.config.Configs.Optimizations;
 import xyz.kisde.kisdetweaks.mixins.Optimizations.MixinLitematicaPlacementQueue;
 import xyz.kisde.kisdetweaks.mixins.Optimizations.MixinLitematicaRenderGlobal;
@@ -28,7 +28,7 @@ public class LitematicaOptimizationsToggleTest {
         nearby.setAccessible(true);
         Object renderer = new MixinLitematicaRenderGlobal() {
             @Override
-            public boolean renderBlock(IBlockState state, BlockPos pos, IBlockAccess schematic, BufferBuilder buffer) {
+            public boolean renderBlock(BlockState state, BlockPos pos, WorldView schematic, malilib.render.buffer.VertexBuilder buffer) {
                 throw new AssertionError("The toggle test does not render blocks");
             }
         };
@@ -41,24 +41,24 @@ public class LitematicaOptimizationsToggleTest {
         workers.setAccessible(true);
         workers.setBoolean(renderer, true);
         assert (Double) nearby.invoke(renderer, 1024.0) == 0.0;
-        assert (Long) budget.invoke(placements, 45000000L) == 8000000L;
+        assert (Long) budget.invoke(placements, 50000000L) == 8000000L;
         assert Optimizations.buildThreads() == 1;
         Field rebuildAfterUnload = MixinLitematicaPlacementQueue.class.getDeclaredField("kisdetweaks$rebuildAfterUnload");
         rebuildAfterUnload.setAccessible(true);
         rebuildAfterUnload.setBoolean(placements, true);
-        assert (Long) budget.invoke(placements, 45000000L) == Long.MAX_VALUE;
-        assert (Long) budget.invoke(placements, 45000000L) == 8000000L;
+        assert (Long) budget.invoke(placements, 50000000L) == Long.MAX_VALUE;
+        assert (Long) budget.invoke(placements, 50000000L) == 8000000L;
 
         Optimizations.ENABLED.setBooleanValue(false);
         assert (Double) nearby.invoke(renderer, 1024.0) == 1024.0;
-        assert (Long) budget.invoke(placements, 45000000L) == 45000000L;
+        assert (Long) budget.invoke(placements, 50000000L) == 50000000L;
         assert Optimizations.buildThreads() == 0;
         assert Optimizations.LITEMATICA_QUEUED_NEAR_REBUILDS.getBooleanValue();
         assert Optimizations.LITEMATICA_BUILD_THREADS.getIntegerValue() == 1;
 
         Optimizations.ENABLED.setBooleanValue(true);
         assert (Double) nearby.invoke(renderer, 1024.0) == 0.0;
-        assert (Long) budget.invoke(placements, 45000000L) == 8000000L;
+        assert (Long) budget.invoke(placements, 50000000L) == 8000000L;
         assert Optimizations.buildThreads() == 1;
 
         Method startThreshold = MixinLitematicaRenderDispatcher.class.getDeclaredMethod(
@@ -74,14 +74,14 @@ public class LitematicaOptimizationsToggleTest {
         Optimizations.LITEMATICA_QUEUED_NEAR_REBUILDS.setBooleanValue(false);
         assert (Integer) startThreshold.invoke(dispatcher, 1) == 1;
 
-        Method recentFrame = MixinLitematicaPlacementQueue.class.getDeclaredMethod("kisdetweaks$recentFrameCost", FrameTimer.class);
+        Method recentFrame = MixinLitematicaPlacementQueue.class.getDeclaredMethod("kisdetweaks$recentFrameCost", FrameTimeLogger.class);
         recentFrame.setAccessible(true);
-        FrameTimer timer = new FrameTimer();
-        for (int i = 0; i < 239; i++) timer.addFrame(4_000_000L);
-        timer.addFrame(30_000_000L);
-        timer.addFrame(4_000_000L);
+        FrameTimeLogger timer = new FrameTimeLogger();
+        for (int i = 0; i < 239; i++) timer.log(4_000_000L);
+        timer.log(30_000_000L);
+        timer.log(4_000_000L);
         assert (Long) recentFrame.invoke(null, timer) == 30_000_000L;
-        for (int i = 0; i < 3; i++) timer.addFrame(4_000_000L);
+        for (int i = 0; i < 3; i++) timer.log(4_000_000L);
         assert (Long) recentFrame.invoke(null, timer) == 4_000_000L;
 
         Optimizations.LITEMATICA_ADAPTIVE_PLACEMENT_BUDGET.setBooleanValue(true);
@@ -91,8 +91,8 @@ public class LitematicaOptimizationsToggleTest {
         limit.setAccessible(true);
         limit.setLong(placements, 1000000000L);
         started.setLong(placements, System.nanoTime() + 1000000000L);
-        assert (Long) budget.invoke(placements, 45000000L) == Long.MAX_VALUE;
+        assert (Long) budget.invoke(placements, 50000000L) == Long.MAX_VALUE;
         started.setLong(placements, System.nanoTime() - 2000000000L);
-        assert (Long) budget.invoke(placements, 45000000L) == 0L;
+        assert (Long) budget.invoke(placements, 50000000L) == 0L;
     }
 }

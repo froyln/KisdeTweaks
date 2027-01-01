@@ -7,8 +7,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.function.Supplier;
-import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtIo;
 
 public final class StreamedSchematicSave {
     private static final ThreadLocal<Boolean> ACTIVE = new ThreadLocal<>();
@@ -19,14 +19,14 @@ public final class StreamedSchematicSave {
         return Boolean.TRUE.equals(ACTIVE.get());
     }
 
-    public static void write(Path destination, boolean overwrite, Supplier<NBTTagCompound> contents) throws IOException {
+    public static void write(Path destination, boolean overwrite, Supplier<NbtCompound> contents) throws IOException {
         Path path = destination.toAbsolutePath();
         Path temp = Files.createTempFile(path.getParent(), ".kisdetweaks-schematic-", ".tmp");
         Boolean previous = ACTIVE.get();
         try {
             ACTIVE.set(true);
             try (OutputStream stream = Files.newOutputStream(temp)) {
-                CompressedStreamTools.writeCompressed(contents.get(), stream);
+                NbtIo.writeCompressed(contents.get(), stream);
             }
             if (overwrite) {
                 try {

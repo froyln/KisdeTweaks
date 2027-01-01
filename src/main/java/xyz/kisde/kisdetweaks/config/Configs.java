@@ -2,26 +2,11 @@ package xyz.kisde.kisdetweaks.config;
 
 
 import com.google.common.collect.ImmutableList;
-import fi.dy.masa.malilib.config.category.BaseConfigOptionCategory;
-import fi.dy.masa.malilib.config.category.ConfigOptionCategory;
-import fi.dy.masa.malilib.config.option.*;
-import fi.dy.masa.malilib.config.option.GenericButtonConfig;
-import fi.dy.masa.malilib.config.option.list.BlackWhiteListConfig;
-import fi.dy.masa.malilib.config.option.list.BlockListConfig;
-import fi.dy.masa.malilib.config.option.list.ItemListConfig;
-import fi.dy.masa.malilib.config.option.list.StringListConfig;
-import fi.dy.masa.malilib.config.value.BlackWhiteList;
-import fi.dy.masa.malilib.config.value.BaseOptionListConfigValue;
-import fi.dy.masa.malilib.input.Hotkey;
-import fi.dy.masa.malilib.util.game.BlockUtils;
-import fi.dy.masa.malilib.util.game.ItemUtils;
-import fi.dy.masa.malilib.util.restriction.UsageRestriction;
+import malilib.config.option.*;
 import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
-import net.minecraft.init.Blocks;
-import net.minecraft.init.Items;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemBlock;
 import xyz.kisde.kisdetweaks.Reference;
 import xyz.kisde.kisdetweaks.util.autoInventoryProcess.AutoDropContainerType;
 import xyz.kisde.kisdetweaks.config.option.EntityListConfig;
@@ -30,6 +15,23 @@ import net.minecraft.client.Minecraft;
 
 import java.sql.Ref;
 import java.util.List;
+import malilib.config.category.BaseConfigOptionCategory;
+import malilib.config.category.ConfigOptionCategory;
+import malilib.config.option.BooleanConfig;
+import malilib.config.option.ConfigOption;
+import malilib.config.option.GenericButtonConfig;
+import malilib.config.option.HotkeyedBooleanConfig;
+import malilib.config.option.IntegerConfig;
+import malilib.config.option.OptionListConfig;
+import malilib.config.option.StringConfig;
+import malilib.config.option.list.BlackWhiteListConfig;
+import malilib.config.option.list.BlockListConfig;
+import malilib.config.option.list.StringListConfig;
+import malilib.config.value.BaseOptionListConfigValue;
+import malilib.config.value.BlackWhiteList;
+import malilib.input.Hotkey;
+import malilib.util.game.BlockUtils;
+import malilib.util.restriction.UsageRestriction;
 
 public class Configs {
 
@@ -52,8 +54,8 @@ public class Configs {
         public static final IntegerConfig DURABILITY_HUD_Y_OFFSET = new IntegerConfig("durabilityHudYOffset", 0, 0, 4096);
         public static final GenericButtonConfig DURABILITY_HUD_POSITION = new GenericButtonConfig(
                 "durabilityHudPosition", "Move HUD", button -> {
-                    Minecraft mc = Minecraft.getMinecraft();
-                    mc.displayGuiScreen(new xyz.kisde.kisdetweaks.gui.DurabilityHudPositionScreen(mc.currentScreen));
+                    Minecraft mc = Minecraft.getInstance();
+                    mc.openScreen(new xyz.kisde.kisdetweaks.gui.DurabilityHudPositionScreen(mc.screen));
                     return true;
                 }, "kisdetweaks.config.comment.durabilityhudposition");
         public static final BooleanConfig DURABILITY_PERCENTAGES = new BooleanConfig("durabilityPercentages", false);
@@ -80,8 +82,8 @@ public class Configs {
         public static final StringListConfig SOUND_GAINS = new StringListConfig("soundGains", ImmutableList.of());
         public static final GenericButtonConfig SOUND_CONTROLLER_MENU = new GenericButtonConfig(
                 "soundControllerMenu", "Open", button -> {
-                    Minecraft mc = Minecraft.getMinecraft();
-                    mc.displayGuiScreen(new SoundControllerScreen(mc.currentScreen));
+                    Minecraft mc = Minecraft.getInstance();
+                    mc.openScreen(new SoundControllerScreen(mc.screen));
                     return true;
                 }, "kisdetweaks.config.comment.soundcontrollermenu");
         public static final HotkeyedBooleanConfig ADDITIONAL_BLOCK_BREAKING_COOLDOWN = new HotkeyedBooleanConfig("additionalBlockBreakingCooldown", false,"");
@@ -107,7 +109,7 @@ public class Configs {
         public static final StringListConfig ENTITY_HIT_LIST = new StringListConfig("entityHitList", ImmutableList.of("EntityEnderCrystal"));
         //not usable cuz forge messing with registry
         //public static final BlackWhiteListConfig<Class <? extends Entity>> ENTITY_HIT_LIST = new BlackWhiteListConfig<>("entityHitList", EntityListConfig.entities(UsageRestriction.ListType.BLACKLIST, ImmutableList.of(EntityEnderCrystal.class), ImmutableList.of()));
-        public static final BlockListConfig PERIMETER_WALL_LIST = new BlockListConfig("perimeterWallList", ImmutableList.of(), BlockUtils::getBlockRegistryName, BlockUtils::getBlockByRegistryName);
+        public static final BlockListConfig PERIMETER_WALL_LIST = BlockListConfig.create("perimeterWallList", ImmutableList.of());
         public static final BlackWhiteListConfig<Item> ITEM_DROP_LIST = new BlackWhiteListConfig<>("itemDropList", BlackWhiteList.itemNames((UsageRestriction.ListType.WHITELIST),ImmutableList.of(), ImmutableList.of("minecraft:stone")));
 
         public static final ImmutableList<ConfigOption<?>> OPTIONS = ImmutableList.of(

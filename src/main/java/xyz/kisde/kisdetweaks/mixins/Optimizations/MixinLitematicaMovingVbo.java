@@ -9,10 +9,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.chunk.RenderChunk;
-import net.minecraft.client.renderer.vertex.VertexBuffer;
-import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.client.render.block.BlockLayer;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.render.vertex.VertexBuffer;
+import net.minecraft.client.render.world.RenderChunk;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.BlockPos;
 import org.lwjgl.opengl.GL11;
@@ -34,15 +34,15 @@ import xyz.kisde.kisdetweaks.util.SchematicMovingMesh;
 import xyz.kisde.kisdetweaks.util.SchematicPlacementMotion;
 
 @Pseudo
-@Mixin(targets = "fi.dy.masa.litematica.render.schematic.VboRenderListSchematic", remap = false)
+@Mixin(targets = "litematica.render.schematic.VboRenderListSchematic", remap = false)
 public abstract class MixinLitematicaMovingVbo {
     @Shadow(remap = false) protected abstract void setupArrayPointersBlocks();
     @Shadow(remap = false) protected abstract void setupArrayPointersOverlay();
     @Shadow(remap = false) protected abstract void renderBlocks(VertexBuffer buffer, RenderChunk chunk);
 
-    @Inject(method = {"renderChunkLayer", "func_178001_a", "a(Lamm;)V"}, at = @At("HEAD"),
-            cancellable = true, remap = false, require = 0)
-    private void kisdetweaks$drawBatchedLayer(BlockRenderLayer layer, CallbackInfo ci) {
+    @Inject(method = "render", at = @At("HEAD"),
+            cancellable = true, require = 0)
+    private void kisdetweaks$drawBatchedLayer(BlockLayer layer, CallbackInfo ci) {
         if (!SchematicBatchCache.canDraw(layer) || SchematicMotionPreview.move() != null
                 || !((Object) this instanceof ChunkRenderContainerAccessor)) return;
         ChunkRenderContainerAccessor container = (ChunkRenderContainerAccessor) (Object) this;
@@ -51,7 +51,7 @@ public abstract class MixinLitematicaMovingVbo {
 
         Map<BlockPos, List<RenderChunk>> groups = new LinkedHashMap<>();
         for (RenderChunk chunk : chunks) {
-            BlockPos anchor = SchematicBatchCache.anchor(chunk.getPosition());
+            BlockPos anchor = SchematicBatchCache.anchor(chunk.getOrigin());
             groups.computeIfAbsent(anchor, key -> new ArrayList<>()).add(chunk);
         }
         Map<BlockPos, VertexBuffer> batches = new HashMap<>();
@@ -64,10 +64,10 @@ public abstract class MixinLitematicaMovingVbo {
         Set<BlockPos> drawn = new HashSet<>();
         try {
             for (RenderChunk chunk : chunks) {
-                BlockPos anchor = SchematicBatchCache.anchor(chunk.getPosition());
+                BlockPos anchor = SchematicBatchCache.anchor(chunk.getOrigin());
                 VertexBuffer batch = batches.get(anchor);
                 if (batch == null) {
-                    renderBlocks(chunk.getVertexBufferByLayer(layer.ordinal()), chunk);
+                    renderBlocks(chunk.getBuffer(layer.ordinal()), chunk);
                 } else if (drawn.add(anchor)) {
                     kisdetweaks$drawBuffer(batch, anchor.getX() - container.kisdetweaks$getCameraX(),
                             anchor.getY() - container.kisdetweaks$getCameraY(),
@@ -75,24 +75,24 @@ public abstract class MixinLitematicaMovingVbo {
                 }
             }
         } finally {
-            chunks.get(0).getVertexBufferByLayer(layer.ordinal()).unbindBuffer();
-            GlStateManager.resetColor();
+            chunks.get(0).getBuffer(layer.ordinal()).unbind();
+            GlStateManager.clearColor();
             chunks.clear();
         }
         ci.cancel();
     }
 
-    @Inject(method = {"renderChunkLayer", "func_178001_a", "a(Lamm;)V"}, at = @At("HEAD"), remap = false, require = 0)
-    private void kisdetweaks$hideLiveMovingMesh(BlockRenderLayer layer, CallbackInfo ci) {
+    @Inject(method = "render", at = @At("HEAD"), require = 0)
+    private void kisdetweaks$hideLiveMovingMesh(BlockLayer layer, CallbackInfo ci) {
         if (SchematicMotionPreview.parts().isEmpty() || !((Object) this instanceof ChunkRenderContainerAccessor)) return;
         ChunkRenderContainerAccessor container = (ChunkRenderContainerAccessor) (Object) this;
         if (!container.kisdetweaks$isInitialized()) return;
         container.kisdetweaks$getRenderChunks().removeIf(chunk ->
-                SchematicMotionPreview.replaces(new ChunkPos(chunk.getPosition())));
+                SchematicMotionPreview.replaces(new ChunkPos(chunk.getOrigin())));
     }
 
-    @Inject(method = {"renderChunkLayer", "func_178001_a", "a(Lamm;)V"}, at = @At("RETURN"), remap = false, require = 0)
-    private void kisdetweaks$drawMovingMesh(BlockRenderLayer layer, CallbackInfo ci) {
+    @Inject(method = "render", at = @At("RETURN"), require = 0)
+    private void kisdetweaks$drawMovingMesh(BlockLayer layer, CallbackInfo ci) {
         SchematicPlacementMotion.Move move = SchematicMotionPreview.move();
         if (move == null || !((Object) this instanceof ChunkRenderContainerAccessor)) return;
         ChunkRenderContainerAccessor container = (ChunkRenderContainerAccessor) (Object) this;
@@ -101,7 +101,7 @@ public abstract class MixinLitematicaMovingVbo {
         double x = move.offsetX() - container.kisdetweaks$getCameraX();
         double y = move.offsetY() - container.kisdetweaks$getCameraY();
         double z = move.offsetZ() - container.kisdetweaks$getCameraZ();
-        if (layer == BlockRenderLayer.TRANSLUCENT) {
+        if (layer == BlockLayer.TRANSLUCENT) {
             List<SchematicMovingMesh.Part> sorted = new ArrayList<>();
             for (SchematicMovingMesh.Part part : parts) {
                 if (part.layer == layer && SchematicMotionPreview.isSectionVisible(part.origin, move)) {
@@ -113,13 +113,13 @@ public abstract class MixinLitematicaMovingVbo {
         }
         try {
             for (SchematicMovingMesh.Part part : parts) {
-                if (part.layer != layer || layer != BlockRenderLayer.TRANSLUCENT
+                if (part.layer != layer || layer != BlockLayer.TRANSLUCENT
                         && !SchematicMotionPreview.isSectionVisible(part.origin, move)) continue;
                 kisdetweaks$drawBuffer(part.buffer, part.origin.getX() + x, part.origin.getY() + y,
                         part.origin.getZ() + z);
             }
         } finally {
-            GlStateManager.resetColor();
+            GlStateManager.clearColor();
         }
     }
 
@@ -148,7 +148,7 @@ public abstract class MixinLitematicaMovingVbo {
         double z = move.offsetZ() - container.kisdetweaks$getCameraZ();
         double range = mode == GL11.GL_LINES && Optimizations.isEnabled(Optimizations.LITEMATICA_REDUCE_DISTANT_OUTLINES)
                 && !SchematicRenderMemory.isLow()
-                ? Minecraft.getMinecraft().gameSettings.renderDistanceChunks * 8.0 : Double.POSITIVE_INFINITY;
+                ? Minecraft.getInstance().options.viewDistance * 8.0 : Double.POSITIVE_INFINITY;
         double rangeSquared = range * range;
         List<SchematicMovingMesh.Part> parts = new ArrayList<>();
         for (SchematicMovingMesh.Part part : SchematicMotionPreview.parts()) {
@@ -167,36 +167,36 @@ public abstract class MixinLitematicaMovingVbo {
                 if (centerX * centerX + centerY * centerY + centerZ * centerZ >= rangeSquared) continue;
                 GlStateManager.pushMatrix();
                 try {
-                    GlStateManager.translate(dx, dy, dz);
-                    part.buffer.bindBuffer();
+                    GlStateManager.translated(dx, dy, dz);
+                    part.buffer.bind();
                     setupArrayPointersOverlay();
-                    part.buffer.drawArrays(mode);
+                    part.buffer.draw(mode);
                 } finally {
-                    part.buffer.unbindBuffer();
+                    part.buffer.unbind();
                     GlStateManager.popMatrix();
                 }
             }
         } finally {
-            GlStateManager.resetColor();
+            GlStateManager.clearColor();
         }
     }
 
     @Unique
     private static void kisdetweaks$sortBackToFront(List<SchematicMovingMesh.Part> parts, double x, double y, double z) {
         parts.sort(Comparator.comparingDouble((SchematicMovingMesh.Part part) ->
-                part.origin.distanceSq(-x - 8.0, -y - 8.0, -z - 8.0)).reversed());
+                part.origin.squaredDistanceTo(-x - 8.0, -y - 8.0, -z - 8.0)).reversed());
     }
 
     @Unique
     private void kisdetweaks$drawBuffer(VertexBuffer buffer, double x, double y, double z) {
         GlStateManager.pushMatrix();
         try {
-            GlStateManager.translate(x, y, z);
-            buffer.bindBuffer();
+            GlStateManager.translated(x, y, z);
+            buffer.bind();
             setupArrayPointersBlocks();
-            buffer.drawArrays(GL11.GL_QUADS);
+            buffer.draw(GL11.GL_QUADS);
         } finally {
-            buffer.unbindBuffer();
+            buffer.unbind();
             GlStateManager.popMatrix();
         }
     }

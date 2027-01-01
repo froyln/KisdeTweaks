@@ -1,20 +1,19 @@
 package xyz.kisde.kisdetweaks.util;
 
 import com.google.common.collect.ImmutableList;
-import fi.dy.masa.malilib.overlay.message.MessageUtils;
-import fi.dy.masa.malilib.util.game.wrap.ItemWrap;
-import fi.dy.masa.malilib.util.inventory.InventoryUtils;
+import malilib.overlay.message.MessageUtils;
+import malilib.util.game.wrap.ItemWrap;
+import malilib.util.inventory.InventoryUtils;
 import net.minecraft.block.*;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.network.NetHandlerPlayClient;
-import net.minecraft.init.Blocks;
-import net.minecraft.inventory.Container;
-import net.minecraft.network.play.client.CPacketPlayerDigging;
-import net.minecraft.network.play.client.CPacketPlayerTryUseItemOnBlock;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
+import net.minecraft.inventory.menu.InventoryMenu;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerUseBlockC2SPacket;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.InteractionHand;
 import xyz.kisde.kisdetweaks.config.Configs;
 
 public class AntiGhostBlock {
@@ -44,24 +43,24 @@ public class AntiGhostBlock {
     }
 
     private static boolean tryClearLeftClick() {
-        Minecraft minecraft = Minecraft.getMinecraft();
-        EntityPlayerSP playerSP = minecraft.player;
-        NetHandlerPlayClient client = minecraft.getConnection();
+        Minecraft minecraft = Minecraft.getInstance();
+        LocalClientPlayerEntity playerSP = minecraft.player;
+        ClientPlayNetworkHandler client = minecraft.getNetworkHandler();
 
         if (client == null || playerSP == null) {
             return false;
         }
 
-        BlockPos pos = playerSP.getPosition();
+        BlockPos pos = playerSP.getCommandSourceBlockPos();
         int range = 4;
 
         for (int i = -range; i <= range; i++) {
             for (int j = -range; j <= range; j++) {
                 for (int k = -range; k <= range; k++) {
-                    CPacketPlayerDigging packet = new CPacketPlayerDigging(
-                            CPacketPlayerDigging.Action.ABORT_DESTROY_BLOCK,
+                    PlayerHandActionC2SPacket packet = new PlayerHandActionC2SPacket(
+                            PlayerHandActionC2SPacket.Action.ABORT_DESTROY_BLOCK,
                             new BlockPos(pos.getX() + i, pos.getY() + j, pos.getZ() + k),
-                            EnumFacing.UP
+                            Direction.UP
                     );
                     client.sendPacket(packet);
                 }
@@ -76,23 +75,23 @@ public class AntiGhostBlock {
     }
 
     private static boolean tryClearRightClick() {
-        Minecraft minecraft = Minecraft.getMinecraft();
-        EntityPlayerSP playerSP = minecraft.player;
-        NetHandlerPlayClient client = minecraft.getConnection();
+        Minecraft minecraft = Minecraft.getInstance();
+        LocalClientPlayerEntity playerSP = minecraft.player;
+        ClientPlayNetworkHandler client = minecraft.getNetworkHandler();
 
-        if (client == null || playerSP == null || minecraft.playerController == null
-                || playerSP.openContainer != playerSP.inventoryContainer
-                || !playerSP.inventory.getItemStack().isEmpty() || InventoryManager.busy()) {
+        if (client == null || playerSP == null || minecraft.interactionManager == null
+                || playerSP.menu != playerSP.playerMenu
+                || !playerSP.inventory.getCursorItem().isEmpty() || InventoryManager.busy()) {
             return false;
         }
 
         int swappedSlotMain = -1;
         int swappedSlotOff = -1;
-        int hotbarSlot = playerSP.inventory.currentItem;
-        Container container = playerSP.openContainer;
+        int hotbarSlot = playerSP.inventory.selectedSlot;
+        InventoryMenu container = playerSP.menu;
 
         // Move away the items in the player's hands
-        if (ItemWrap.notEmpty(playerSP.getHeldItemMainhand())) {
+        if (ItemWrap.notEmpty(playerSP.getItemInMainHand())) {
             swappedSlotMain = InventoryUtils.findEmptySlotInPlayerInventory(container, false, false);
 
             if (swappedSlotMain != -1) {
@@ -100,7 +99,7 @@ public class AntiGhostBlock {
             }
         }
 
-        if (ItemWrap.notEmpty(playerSP.getHeldItemOffhand())) {
+        if (ItemWrap.notEmpty(playerSP.getItemInOffHand())) {
             swappedSlotOff = InventoryUtils.findEmptySlotInPlayerInventory(container, false, false);
 
             if (swappedSlotOff != -1) {
@@ -110,26 +109,26 @@ public class AntiGhostBlock {
         }
 
         try {
-            if (ItemWrap.notEmpty(playerSP.getHeldItemMainhand()) || ItemWrap.notEmpty(playerSP.getHeldItemOffhand())) return false;
+            if (ItemWrap.notEmpty(playerSP.getItemInMainHand()) || ItemWrap.notEmpty(playerSP.getItemInOffHand())) return false;
             boolean sent = false;
-            BlockPos playerPos = playerSP.getPosition();
+            BlockPos playerPos = playerSP.getCommandSourceBlockPos();
 
             int range = 4;
             for (int i = -range; i <= range; i++) {
                 for (int j = -range; j <= range; j++) {
                     for (int k = -range; k <= range; k++) {
                         BlockPos pos = new BlockPos(playerPos.getX() + i, playerPos.getY() + j, playerPos.getZ() + k);
-                        Block block = playerSP.getEntityWorld().getBlockState(pos).getBlock();
+                        Block block = playerSP.getCommandSourceWorld().getBlockState(pos).getBlock();
 
                         //ik its shitty but it works for now
-                        if (block instanceof BlockContainer || block instanceof BlockDoor || block instanceof BlockTrapDoor || block instanceof BlockFenceGate || CLICKABLE.contains(block)) {
+                        if (block instanceof BlockWithBlockEntity || block instanceof DoorBlock || block instanceof TrapdoorBlock || block instanceof FenceGateBlock || CLICKABLE.contains(block)) {
                             continue;
                         }
 
-                        CPacketPlayerTryUseItemOnBlock packet = new CPacketPlayerTryUseItemOnBlock(
+                        PlayerUseBlockC2SPacket packet = new PlayerUseBlockC2SPacket(
                                 pos,
-                                EnumFacing.UP,
-                                EnumHand.OFF_HAND,
+                                Direction.UP,
+                                InteractionHand.OFF_HAND,
                                 0,
                                 0,
                                 0);
@@ -161,8 +160,8 @@ public class AntiGhostBlock {
             Blocks.POWERED_COMPARATOR,
             Blocks.POWERED_REPEATER,
             Blocks.STONE_BUTTON,
-            Blocks.UNPOWERED_COMPARATOR,
-            Blocks.UNPOWERED_REPEATER,
+            Blocks.COMPARATOR,
+            Blocks.REPEATER,
             Blocks.WOODEN_BUTTON
     );
 }

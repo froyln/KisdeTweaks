@@ -1,6 +1,6 @@
-import fi.dy.masa.tweakeroo.util.CameraEntity;
+import tweakeroo.util.CameraEntity;
 import net.minecraft.entity.Entity;
-import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NbtCompound;
 import xyz.kisde.kisdetweaks.mixins.Accessors.MinecraftAccessor;
 import xyz.kisde.kisdetweaks.util.TweakerooFreeCameraHud;
 
@@ -147,13 +147,13 @@ public class TweakerooFreeCameraHudTest {
         }
 
         @Override
-        protected void entityInit() { }
+        protected void registerSyncedData() { }
 
         @Override
-        protected void readEntityFromNBT(NBTTagCompound compound) { }
+        protected void readCustomNbt(NbtCompound compound) { }
 
         @Override
-        protected void writeEntityToNBT(NBTTagCompound compound) { }
+        protected void writeCustomNbt(NbtCompound compound) { }
     }
 
     private static final class FakeMinecraftAccessor implements MinecraftAccessor {
@@ -174,12 +174,12 @@ public class TweakerooFreeCameraHudTest {
         }
 
         @Override
-        public void invokeClickMouse() {
+        public void invokeDoAttack() {
             throw new UnsupportedOperationException();
         }
 
         @Override
-        public void invokeRightClickMouse() {
+        public void invokeDoUse() {
             throw new UnsupportedOperationException();
         }
     }

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "kisdetweaks",
+  "version": "${version}",
+  "name": "KisdeTweaks",
+  "description": "Client tweaks, fixes and Litematica optimizations",
+  "authors": [
+    "froyln"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client-init": [
+      "xyz.kisde.kisdetweaks.LiteModKisdeTweaks"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "mixins.kisdetweaks.json",
+      "environment": "client"
+    },
+    {
+      "config": "mixins.kisdetweaks.optimizations.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "minecraft": "1.12.x",
+    "osl-entrypoints": "*",
+    "malilib": ">=0.60.2"
+  }
+}

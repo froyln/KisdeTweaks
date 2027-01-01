@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.kisde.kisdetweaks.util.SchematicPreviewWorld;
 
 @Pseudo
-@Mixin(targets = "fi.dy.masa.litematica.schematic.util.SchematicPlacingUtils", remap = false)
+@Mixin(targets = "litematica.schematic.util.SchematicPlacingUtils", remap = false)
 public abstract class MixinLitematicaPreviewPlacement {
     @Inject(method = "placeEntitiesToWorldWithinChunk", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private static void kisdetweaks$skipScratchEntities(World target, ChunkPos column, @Coerce Object region,

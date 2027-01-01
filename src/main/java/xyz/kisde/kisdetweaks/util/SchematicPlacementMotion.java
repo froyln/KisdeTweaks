@@ -17,8 +17,8 @@ public final class SchematicPlacementMotion {
             return null;
         }
 
-        BlockPos snapshotOrigin = active == null ? oldOrigin.toImmutable() : active.snapshotOrigin;
-        active = new Move(++generation, placement, snapshotOrigin, newOrigin.toImmutable(), now);
+        BlockPos snapshotOrigin = active == null ? oldOrigin.immutable() : active.snapshotOrigin;
+        active = new Move(++generation, placement, snapshotOrigin, newOrigin.immutable(), now);
         return active;
     }
 

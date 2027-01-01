@@ -1,23 +1,21 @@
 package xyz.kisde.kisdetweaks.util;
 
-import fi.dy.masa.malilib.input.Keys;
-import fi.dy.masa.malilib.util.data.IntRange;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.inventory.GuiContainer;
-import net.minecraft.client.gui.inventory.GuiInventory;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.inventory.ClickType;
-import net.minecraft.inventory.Container;
-import net.minecraft.inventory.ContainerPlayer;
-import net.minecraft.inventory.ContainerWorkbench;
-import net.minecraft.inventory.InventoryCraftResult;
-import net.minecraft.inventory.InventoryCrafting;
-import net.minecraft.inventory.Slot;
-import net.minecraft.inventory.SlotCrafting;
+import net.minecraft.client.gui.screen.inventory.menu.InventoryMenuScreen;
+import net.minecraft.client.gui.screen.inventory.menu.SurvivalInventoryScreen;
+import net.minecraft.crafting.CraftingManager;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.inventory.CraftingInventory;
+import net.minecraft.inventory.ResultInventory;
+import net.minecraft.inventory.menu.ActionType;
+import net.minecraft.inventory.menu.CraftingTableMenu;
+import net.minecraft.inventory.menu.InventoryMenu;
+import net.minecraft.inventory.menu.PlayerMenu;
+import net.minecraft.inventory.slot.CraftingResultSlot;
+import net.minecraft.inventory.slot.InventorySlot;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.CraftingManager;
-import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.world.World;
 import xyz.kisde.kisdetweaks.config.Configs;
 import xyz.kisde.kisdetweaks.mixins.Accessors.GuiContainerAccessor;
@@ -29,6 +27,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import malilib.input.Keys;
+import malilib.util.data.IntRange;
 
 public final class ItemScrollerMassCrafting {
     public static final int MAX_RESYNC_WAIT_TICKS = 20;
@@ -50,20 +50,20 @@ public final class ItemScrollerMassCrafting {
 
     @FunctionalInterface
     public interface SlotClicker {
-        void click(int slotNum, int mouseButton, ClickType type);
+        void click(int slotNum, int mouseButton, ActionType type);
     }
 
     private static final class ItemKey {
         final ItemStack stack;
         final Item item;
         final int meta;
-        final NBTTagCompound tag;
+        final NbtCompound tag;
 
         ItemKey(ItemStack stack) {
             this.stack = stack.copy();
             this.item = this.stack.getItem();
             this.meta = this.stack.getMetadata();
-            NBTTagCompound compound = this.stack.getTagCompound();
+            NbtCompound compound = this.stack.getNbt();
             this.tag = compound != null ? compound.copy() : null;
         }
 
@@ -117,14 +117,14 @@ public final class ItemScrollerMassCrafting {
         return true;
     }
 
-    public static SlotClicker minecraftClicker(GuiContainer gui, Minecraft mc) {
+    public static SlotClicker minecraftClicker(InventoryMenuScreen gui, Minecraft mc) {
         return (slotNum, mouseButton, type) -> {
-            Container container = gui.inventorySlots;
-            if (slotNum >= 0 && slotNum < container.inventorySlots.size()) {
+            InventoryMenu container = gui.menu;
+            if (slotNum >= 0 && slotNum < container.slots.size()) {
                 ((GuiContainerAccessor) gui).kisdetweaks$handleMouseClick(
                         container.getSlot(slotNum), slotNum, mouseButton, type);
-            } else if (mc.playerController != null && mc.player != null) {
-                mc.playerController.windowClick(container.windowId, slotNum, mouseButton, type, mc.player);
+            } else if (mc.interactionManager != null && mc.player != null) {
+                mc.interactionManager.clickSlot(container.networkId, slotNum, mouseButton, type, mc.player);
             }
         };
     }
@@ -135,11 +135,11 @@ public final class ItemScrollerMassCrafting {
         if (aEmpty || bEmpty) {
             return aEmpty == bEmpty;
         }
-        return ItemStack.areItemsEqual(a, b) && ItemStack.areItemStackTagsEqual(a, b);
+        return ItemStack.matchesItem(a, b) && ItemStack.matchesNbt(a, b);
     }
 
-    public static ItemStack[] effectiveRecipeItems(StoredCraftingRecipe recipe, GuiContainer gui, World world) {
-        return Configs.Fixes.ITEM_SCROLLER_CRAFTING_FIX.getBooleanValue() && gui instanceof GuiInventory
+    public static ItemStack[] effectiveRecipeItems(StoredCraftingRecipe recipe, InventoryMenuScreen gui, World world) {
+        return Configs.Fixes.ITEM_SCROLLER_CRAFTING_FIX.getBooleanValue() && gui instanceof SurvivalInventoryScreen
                 ? recipe.getInventoryRecipeItems(world)
                 : recipe.getRecipeItems();
     }
@@ -155,14 +155,14 @@ public final class ItemScrollerMassCrafting {
         return grouped;
     }
 
-    private static boolean isValidGridRange(Container container, IntRange gridRange) {
+    private static boolean isValidGridRange(InventoryMenu container, IntRange gridRange) {
         return container != null && gridRange != null
                 && gridRange.getFirst() >= 0
                 && gridRange.getLength() > 0
-                && gridRange.getLast() < container.inventorySlots.size();
+                && gridRange.getLast() < container.slots.size();
     }
 
-    public static boolean isGridSlotsMatchingRecipe(ItemStack[] recipeItems, Container container, IntRange gridRange) {
+    public static boolean isGridSlotsMatchingRecipe(ItemStack[] recipeItems, InventoryMenu container, IntRange gridRange) {
         if (recipeItems == null || !isValidGridRange(container, gridRange)
                 || recipeItems.length == 0 || recipeItems.length > gridRange.getLength()) {
             return false;
@@ -171,9 +171,9 @@ public final class ItemScrollerMassCrafting {
         int first = gridRange.getFirst();
         for (int i = 0; i < length; i++) {
             ItemStack expected = i < recipeItems.length ? recipeItems[i] : ItemStack.EMPTY;
-            Slot slot = container.getSlot(first + i);
+            InventorySlot slot = container.getSlot(first + i);
             if (slot == null) return false;
-            ItemStack actual = slot.getStack();
+            ItemStack actual = slot.getItem();
             if (expected == null || expected.isEmpty()) {
                 if (actual != null && !actual.isEmpty()) return false;
             } else {
@@ -185,7 +185,7 @@ public final class ItemScrollerMassCrafting {
         return true;
     }
 
-    public static boolean matchesCraftingManagerResult(Container container, IntRange gridRange,
+    public static boolean matchesCraftingManagerResult(InventoryMenu container, IntRange gridRange,
             ItemStack expectedResult, World world) {
         if (world == null || !isValidGridRange(container, gridRange)) {
             return true;
@@ -199,61 +199,61 @@ public final class ItemScrollerMassCrafting {
         } else {
             return true;
         }
-        InventoryCrafting grid = new InventoryCrafting(StoredCraftingRecipe.PREVIEW_CONTAINER, dim, dim);
+        CraftingInventory grid = new CraftingInventory(StoredCraftingRecipe.PREVIEW_CONTAINER, dim, dim);
         int first = gridRange.getFirst();
         for (int i = 0; i < length; i++) {
-            Slot slot = container.getSlot(first + i);
-            ItemStack stack = slot != null ? slot.getStack() : ItemStack.EMPTY;
-            grid.setInventorySlotContents(i, stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy());
+            InventorySlot slot = container.getSlot(first + i);
+            ItemStack stack = slot != null ? slot.getItem() : ItemStack.EMPTY;
+            grid.setItem(i, stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy());
         }
-        ItemStack matched = CraftingManager.findMatchingResult(grid, world);
+        ItemStack matched = CraftingManager.getResult(grid, world);
         return !matched.isEmpty() && areStacksEqualIgnoreCount(matched, expectedResult);
     }
 
     public static boolean isCraftingOutputValid(ItemStack[] recipeItems, ItemStack expectedResult,
-            Container container, Slot outputSlot, IntRange gridRange, World world) {
-        if (expectedResult == null || expectedResult.isEmpty() || outputSlot == null || !outputSlot.getHasStack()) {
+            InventoryMenu container, InventorySlot outputSlot, IntRange gridRange, World world) {
+        if (expectedResult == null || expectedResult.isEmpty() || outputSlot == null || !outputSlot.hasItem()) {
             return false;
         }
-        if (!areStacksEqualIgnoreCount(outputSlot.getStack(), expectedResult)) {
+        if (!areStacksEqualIgnoreCount(outputSlot.getItem(), expectedResult)) {
             return false;
         }
         return isGridSlotsMatchingRecipe(recipeItems, container, gridRange)
                 && matchesCraftingManagerResult(container, gridRange, expectedResult, world);
     }
 
-    public static boolean isGridMatchingResult(Container container, Slot outputSlot, IntRange gridRange,
+    public static boolean isGridMatchingResult(InventoryMenu container, InventorySlot outputSlot, IntRange gridRange,
             ItemStack expectedResult, World world) {
-        if (expectedResult == null || expectedResult.isEmpty() || outputSlot == null || !outputSlot.getHasStack()) {
+        if (expectedResult == null || expectedResult.isEmpty() || outputSlot == null || !outputSlot.hasItem()) {
             return false;
         }
-        if (!areStacksEqualIgnoreCount(outputSlot.getStack(), expectedResult)) {
+        if (!areStacksEqualIgnoreCount(outputSlot.getItem(), expectedResult)) {
             return false;
         }
         return matchesCraftingManagerResult(container, gridRange, expectedResult, world);
     }
 
-    public static boolean clearCursor(GuiContainer gui, Minecraft mc) {
+    public static boolean clearCursor(InventoryMenuScreen gui, Minecraft mc) {
         if (gui == null || mc == null || mc.player == null) {
             return false;
         }
-        return clearCursor(gui.inventorySlots, mc.player, minecraftClicker(gui, mc));
+        return clearCursor(gui.menu, mc.player, minecraftClicker(gui, mc));
     }
 
-    public static boolean clearCursor(Container container, EntityPlayer player, SlotClicker clicker) {
+    public static boolean clearCursor(InventoryMenu container, PlayerEntity player, SlotClicker clicker) {
         if (container == null || player == null || clicker == null) {
             return false;
         }
-        ItemStack cursor = player.inventory.getItemStack();
+        ItemStack cursor = player.inventory.getCursorItem();
         if (cursor == null || cursor.isEmpty()) {
             return true;
         }
 
-        for (Slot slot : container.inventorySlots) {
+        for (InventorySlot slot : container.slots) {
             if (!isPlayerMainOrHotbarSlot(slot, player)) continue;
-            if (!slot.getHasStack() && slot.isItemValid(cursor)) {
-                clicker.click(slot.slotNumber, 0, ClickType.PICKUP);
-                cursor = player.inventory.getItemStack();
+            if (!slot.hasItem() && slot.isItemAllowed(cursor)) {
+                clicker.click(slot.index, 0, ActionType.PICKUP);
+                cursor = player.inventory.getCursorItem();
                 if (cursor == null || cursor.isEmpty()) {
                     return true;
                 }
@@ -261,17 +261,17 @@ public final class ItemScrollerMassCrafting {
             }
         }
 
-        for (Slot slot : container.inventorySlots) {
-            cursor = player.inventory.getItemStack();
+        for (InventorySlot slot : container.slots) {
+            cursor = player.inventory.getCursorItem();
             if (cursor == null || cursor.isEmpty()) {
                 return true;
             }
-            if (!isPlayerMainOrHotbarSlot(slot, player) || !slot.getHasStack()) continue;
-            ItemStack slotStack = slot.getStack();
-            int limit = Math.min(cursor.getMaxStackSize(), slot.getSlotStackLimit());
-            if (areStacksEqualIgnoreCount(slotStack, cursor) && slotStack.getCount() < limit) {
-                clicker.click(slot.slotNumber, 0, ClickType.PICKUP);
-                ItemStack after = player.inventory.getItemStack();
+            if (!isPlayerMainOrHotbarSlot(slot, player) || !slot.hasItem()) continue;
+            ItemStack slotStack = slot.getItem();
+            int limit = Math.min(cursor.getMaxSize(), slot.getMaxStackSize());
+            if (areStacksEqualIgnoreCount(slotStack, cursor) && slotStack.getSize() < limit) {
+                clicker.click(slot.index, 0, ActionType.PICKUP);
+                ItemStack after = player.inventory.getCursorItem();
                 if (after == null || after.isEmpty()) {
                     return true;
                 }
@@ -281,52 +281,52 @@ public final class ItemScrollerMassCrafting {
             }
         }
 
-        cursor = player.inventory.getItemStack();
+        cursor = player.inventory.getCursorItem();
         if (cursor != null && !cursor.isEmpty()) {
-            clicker.click(-999, 0, ClickType.PICKUP);
+            clicker.click(-999, 0, ActionType.PICKUP);
         }
-        cursor = player.inventory.getItemStack();
+        cursor = player.inventory.getCursorItem();
         return cursor == null || cursor.isEmpty();
     }
 
-    private static boolean isPlayerMainOrHotbarSlot(Slot slot, EntityPlayer player) {
+    private static boolean isPlayerMainOrHotbarSlot(InventorySlot slot, PlayerEntity player) {
         if (slot == null || slot.inventory != player.inventory) {
             return false;
         }
         for (int i = 0; i < 36; i++) {
-            if (slot.isHere(player.inventory, i)) {
+            if (slot.equals(player.inventory, i)) {
                 return true;
             }
         }
         return false;
     }
 
-    private static boolean isValidSourceSlot(Slot slot, Slot firstGridSlot, Slot outputSlot, EntityPlayer player) {
-        if (slot == null || !slot.getHasStack()) return false;
-        if (slot == outputSlot || slot instanceof SlotCrafting || slot.inventory instanceof InventoryCraftResult) {
+    private static boolean isValidSourceSlot(InventorySlot slot, InventorySlot firstGridSlot, InventorySlot outputSlot, PlayerEntity player) {
+        if (slot == null || !slot.hasItem()) return false;
+        if (slot == outputSlot || slot instanceof CraftingResultSlot || slot.inventory instanceof ResultInventory) {
             return false;
         }
         if (slot.inventory == firstGridSlot.inventory) return false;
         if (slot.inventory == player.inventory && !isPlayerMainOrHotbarSlot(slot, player)) {
             return false;
         }
-        return slot.canTakeStack(player);
+        return slot.canPickUp(player);
     }
 
-    private static int countAvailableItems(Container container, Slot firstGridSlot, Slot outputSlot,
-            EntityPlayer player, ItemStack target) {
+    private static int countAvailableItems(InventoryMenu container, InventorySlot firstGridSlot, InventorySlot outputSlot,
+            PlayerEntity player, ItemStack target) {
         int total = 0;
-        for (Slot slot : container.inventorySlots) {
+        for (InventorySlot slot : container.slots) {
             if (!isValidSourceSlot(slot, firstGridSlot, outputSlot, player)) continue;
-            if (areStacksEqualIgnoreCount(slot.getStack(), target)) {
-                total += slot.getStack().getCount();
+            if (areStacksEqualIgnoreCount(slot.getItem(), target)) {
+                total += slot.getItem().getSize();
             }
         }
         return total;
     }
 
-    public static boolean hasAllIngredientsForCraft(ItemStack[] recipeItems, Container container,
-            IntRange gridRange, Slot outputSlot, EntityPlayer player) {
+    public static boolean hasAllIngredientsForCraft(ItemStack[] recipeItems, InventoryMenu container,
+            IntRange gridRange, InventorySlot outputSlot, PlayerEntity player) {
         if (recipeItems == null || !isValidGridRange(container, gridRange) || player == null) {
             return false;
         }
@@ -334,13 +334,13 @@ public final class ItemScrollerMassCrafting {
         if (groups.isEmpty()) {
             return false;
         }
-        Slot firstGridSlot = container.getSlot(gridRange.getFirst());
+        InventorySlot firstGridSlot = container.getSlot(gridRange.getFirst());
         for (Map.Entry<ItemKey, List<Integer>> entry : groups.entrySet()) {
             ItemStack target = entry.getKey().stack;
             int needed = 0;
             for (int slotNum : entry.getValue()) {
-                Slot slot = container.getSlot(slotNum);
-                if (slot == null || !slot.getHasStack() || !areStacksEqualIgnoreCount(slot.getStack(), target)) {
+                InventorySlot slot = container.getSlot(slotNum);
+                if (slot == null || !slot.hasItem() || !areStacksEqualIgnoreCount(slot.getItem(), target)) {
                     needed++;
                 }
             }
@@ -351,23 +351,23 @@ public final class ItemScrollerMassCrafting {
         return true;
     }
 
-    private static boolean hasAllIngredientsToAddOneSet(ItemStack[] recipeItems, Container container,
-            IntRange gridRange, Slot outputSlot, EntityPlayer player) {
+    private static boolean hasAllIngredientsToAddOneSet(ItemStack[] recipeItems, InventoryMenu container,
+            IntRange gridRange, InventorySlot outputSlot, PlayerEntity player) {
         Map<ItemKey, List<Integer>> groups = groupRecipeSlots(recipeItems, gridRange);
         if (groups.isEmpty()) {
             return false;
         }
-        Slot firstGridSlot = container.getSlot(gridRange.getFirst());
+        InventorySlot firstGridSlot = container.getSlot(gridRange.getFirst());
         for (Map.Entry<ItemKey, List<Integer>> entry : groups.entrySet()) {
             ItemStack target = entry.getKey().stack;
             List<Integer> targetSlots = entry.getValue();
             for (int slotNum : targetSlots) {
-                Slot slot = container.getSlot(slotNum);
-                if (slot == null || !slot.getHasStack() || !areStacksEqualIgnoreCount(slot.getStack(), target)) {
+                InventorySlot slot = container.getSlot(slotNum);
+                if (slot == null || !slot.hasItem() || !areStacksEqualIgnoreCount(slot.getItem(), target)) {
                     return false;
                 }
-                int limit = Math.min(target.getMaxStackSize(), slot.getSlotStackLimit());
-                if (slot.getStack().getCount() >= limit) {
+                int limit = Math.min(target.getMaxSize(), slot.getMaxStackSize());
+                if (slot.getItem().getSize() >= limit) {
                     return false;
                 }
             }
@@ -378,17 +378,17 @@ public final class ItemScrollerMassCrafting {
         return true;
     }
 
-    private static boolean clearNonMatchingGridSlots(ItemStack[] recipeItems, Container container,
+    private static boolean clearNonMatchingGridSlots(ItemStack[] recipeItems, InventoryMenu container,
             IntRange gridRange, SlotClicker clicker) {
         int length = gridRange.getLength();
         int first = gridRange.getFirst();
         for (int i = 0; i < length; i++) {
-            Slot slot = container.getSlot(first + i);
-            if (slot == null || !slot.getHasStack()) continue;
+            InventorySlot slot = container.getSlot(first + i);
+            if (slot == null || !slot.hasItem()) continue;
             ItemStack expected = i < recipeItems.length ? recipeItems[i] : ItemStack.EMPTY;
-            if (expected == null || expected.isEmpty() || !areStacksEqualIgnoreCount(expected, slot.getStack())) {
-                clicker.click(slot.slotNumber, 0, ClickType.QUICK_MOVE);
-                if (slot.getHasStack()) {
+            if (expected == null || expected.isEmpty() || !areStacksEqualIgnoreCount(expected, slot.getItem())) {
+                clicker.click(slot.index, 0, ActionType.QUICK_MOVE);
+                if (slot.hasItem()) {
                     return false;
                 }
             }
@@ -396,42 +396,42 @@ public final class ItemScrollerMassCrafting {
         return true;
     }
 
-    private static int findLargestSourceSlot(Container container, Slot firstGridSlot, Slot outputSlot,
-            EntityPlayer player, ItemStack target) {
+    private static int findLargestSourceSlot(InventoryMenu container, InventorySlot firstGridSlot, InventorySlot outputSlot,
+            PlayerEntity player, ItemStack target) {
         int bestSlot = -1;
         int bestCount = 0;
-        for (Slot slot : container.inventorySlots) {
+        for (InventorySlot slot : container.slots) {
             if (!isValidSourceSlot(slot, firstGridSlot, outputSlot, player)) continue;
-            if (areStacksEqualIgnoreCount(slot.getStack(), target)) {
-                int count = slot.getStack().getCount();
+            if (areStacksEqualIgnoreCount(slot.getItem(), target)) {
+                int count = slot.getItem().getSize();
                 if (count > bestCount) {
                     bestCount = count;
-                    bestSlot = slot.slotNumber;
+                    bestSlot = slot.index;
                 }
             }
         }
         return bestSlot;
     }
 
-    private static int findSmallestSourceSlot(Container container, Slot firstGridSlot, Slot outputSlot,
-            EntityPlayer player, ItemStack target, int minCount) {
+    private static int findSmallestSourceSlot(InventoryMenu container, InventorySlot firstGridSlot, InventorySlot outputSlot,
+            PlayerEntity player, ItemStack target, int minCount) {
         int bestSlot = -1;
         int bestCount = Integer.MAX_VALUE;
-        for (Slot slot : container.inventorySlots) {
+        for (InventorySlot slot : container.slots) {
             if (!isValidSourceSlot(slot, firstGridSlot, outputSlot, player)) continue;
-            if (areStacksEqualIgnoreCount(slot.getStack(), target)) {
-                int count = slot.getStack().getCount();
+            if (areStacksEqualIgnoreCount(slot.getItem(), target)) {
+                int count = slot.getItem().getSize();
                 if (count >= minCount && count < bestCount) {
                     bestCount = count;
-                    bestSlot = slot.slotNumber;
+                    bestSlot = slot.index;
                 }
             }
         }
         return bestSlot >= 0 ? bestSlot : findLargestSourceSlot(container, firstGridSlot, outputSlot, player, target);
     }
 
-    private static void placeOneIntoSlots(Container container, Slot firstGridSlot, Slot outputSlot,
-            EntityPlayer player, ItemStack target, List<Integer> targetSlots, SlotClicker clicker) {
+    private static void placeOneIntoSlots(InventoryMenu container, InventorySlot firstGridSlot, InventorySlot outputSlot,
+            PlayerEntity player, ItemStack target, List<Integer> targetSlots, SlotClicker clicker) {
         int index = 0;
         int total = targetSlots.size();
         while (index < total) {
@@ -439,11 +439,11 @@ public final class ItemScrollerMassCrafting {
             int sourceSlot = findSmallestSourceSlot(container, firstGridSlot, outputSlot, player, target, remaining);
             if (sourceSlot < 0) break;
 
-            clicker.click(sourceSlot, 0, ClickType.PICKUP);
-            ItemStack cursor = player.inventory.getItemStack();
+            clicker.click(sourceSlot, 0, ActionType.PICKUP);
+            ItemStack cursor = player.inventory.getCursorItem();
             if (!areStacksEqualIgnoreCount(cursor, target)) {
                 if (cursor != null && !cursor.isEmpty()) {
-                    clicker.click(sourceSlot, 0, ClickType.PICKUP);
+                    clicker.click(sourceSlot, 0, ActionType.PICKUP);
                     clearCursor(container, player, clicker);
                 }
                 break;
@@ -451,18 +451,18 @@ public final class ItemScrollerMassCrafting {
 
             int placed = 0;
             while (index < total) {
-                cursor = player.inventory.getItemStack();
+                cursor = player.inventory.getCursorItem();
                 if (cursor == null || cursor.isEmpty()) break;
-                int before = cursor.getCount();
+                int before = cursor.getSize();
                 int targetSlotNum = targetSlots.get(index);
-                Slot targetSlot = container.getSlot(targetSlotNum);
-                if (targetSlot != null && !targetSlot.getHasStack() && before == 1) {
-                    clicker.click(targetSlotNum, 0, ClickType.PICKUP);
+                InventorySlot targetSlot = container.getSlot(targetSlotNum);
+                if (targetSlot != null && !targetSlot.hasItem() && before == 1) {
+                    clicker.click(targetSlotNum, 0, ActionType.PICKUP);
                 } else {
-                    clicker.click(targetSlotNum, 1, ClickType.PICKUP);
+                    clicker.click(targetSlotNum, 1, ActionType.PICKUP);
                 }
-                ItemStack after = player.inventory.getItemStack();
-                int afterCount = after == null || after.isEmpty() ? 0 : after.getCount();
+                ItemStack after = player.inventory.getCursorItem();
+                int afterCount = after == null || after.isEmpty() ? 0 : after.getSize();
                 if (afterCount >= before) {
                     break;
                 }
@@ -470,10 +470,10 @@ public final class ItemScrollerMassCrafting {
                 placed++;
             }
 
-            cursor = player.inventory.getItemStack();
+            cursor = player.inventory.getCursorItem();
             if (cursor != null && !cursor.isEmpty()) {
-                clicker.click(sourceSlot, 0, ClickType.PICKUP);
-                cursor = player.inventory.getItemStack();
+                clicker.click(sourceSlot, 0, ActionType.PICKUP);
+                cursor = player.inventory.getCursorItem();
                 if (cursor != null && !cursor.isEmpty()) {
                     clearCursor(container, player, clicker);
                 }
@@ -484,22 +484,22 @@ public final class ItemScrollerMassCrafting {
 
     private static void dragSplitIntoSlots(List<Integer> targetSlots, SlotClicker clicker) {
         if (targetSlots.size() == 1) {
-            clicker.click(targetSlots.get(0), 0, ClickType.PICKUP);
+            clicker.click(targetSlots.get(0), 0, ActionType.PICKUP);
             return;
         }
-        clicker.click(-999, 0, ClickType.QUICK_CRAFT);
+        clicker.click(-999, 0, ActionType.QUICK_CRAFT);
         for (int slotNum : targetSlots) {
-            clicker.click(slotNum, 1, ClickType.QUICK_CRAFT);
+            clicker.click(slotNum, 1, ActionType.QUICK_CRAFT);
         }
-        clicker.click(-999, 2, ClickType.QUICK_CRAFT);
+        clicker.click(-999, 2, ActionType.QUICK_CRAFT);
     }
 
-    public static boolean tryMoveItemsToCraftingGridSlots(StoredCraftingRecipe recipe, Slot outputSlot,
-            GuiContainer gui, boolean fillStacks, boolean onlyRefillWhenSlotEmpty, Minecraft mc) {
+    public static boolean tryMoveItemsToCraftingGridSlots(StoredCraftingRecipe recipe, InventorySlot outputSlot,
+            InventoryMenuScreen gui, boolean fillStacks, boolean onlyRefillWhenSlotEmpty, Minecraft mc) {
         if (recipe == null || outputSlot == null || gui == null || mc == null || mc.player == null) {
             return false;
         }
-        if (isAwaitingResync(gui.inventorySlots.windowId)) {
+        if (isAwaitingResync(gui.menu.networkId)) {
             return false;
         }
         IntRange gridRange = getCraftingGridSlots(gui, outputSlot);
@@ -507,12 +507,12 @@ public final class ItemScrollerMassCrafting {
             return false;
         }
         ItemStack[] items = effectiveRecipeItems(recipe, gui, mc.world);
-        return tryMoveItemsToCraftingGridSlots(items, recipe.getResult(), gui.inventorySlots, outputSlot,
+        return tryMoveItemsToCraftingGridSlots(items, recipe.getResult(), gui.menu, outputSlot,
                 gridRange, mc.player, mc.world, fillStacks, onlyRefillWhenSlotEmpty, minecraftClicker(gui, mc));
     }
 
     public static boolean tryMoveItemsToCraftingGridSlots(ItemStack[] recipeItems, ItemStack expectedResult,
-            Container container, Slot outputSlot, IntRange gridRange, EntityPlayer player, World world,
+            InventoryMenu container, InventorySlot outputSlot, IntRange gridRange, PlayerEntity player, World world,
             boolean fillStacks, boolean onlyRefillWhenSlotEmpty, SlotClicker clicker) {
         if (recipeItems == null || expectedResult == null || expectedResult.isEmpty()
                 || !isValidGridRange(container, gridRange) || player == null || clicker == null
@@ -530,14 +530,14 @@ public final class ItemScrollerMassCrafting {
         }
 
         Map<ItemKey, List<Integer>> groups = groupRecipeSlots(recipeItems, gridRange);
-        Slot firstGridSlot = container.getSlot(gridRange.getFirst());
+        InventorySlot firstGridSlot = container.getSlot(gridRange.getFirst());
 
         if (!fillStacks) {
             boolean anyEmpty = false;
             for (List<Integer> targetSlots : groups.values()) {
                 for (int slotNum : targetSlots) {
-                    Slot slot = container.getSlot(slotNum);
-                    if (slot == null || !slot.getHasStack()) {
+                    InventorySlot slot = container.getSlot(slotNum);
+                    if (slot == null || !slot.hasItem()) {
                         anyEmpty = true;
                         break;
                     }
@@ -548,8 +548,8 @@ public final class ItemScrollerMassCrafting {
                 for (Map.Entry<ItemKey, List<Integer>> entry : groups.entrySet()) {
                     List<Integer> emptyTargets = new ArrayList<>();
                     for (int slotNum : entry.getValue()) {
-                        Slot slot = container.getSlot(slotNum);
-                        if (slot != null && !slot.getHasStack()) {
+                        InventorySlot slot = container.getSlot(slotNum);
+                        if (slot != null && !slot.hasItem()) {
                             emptyTargets.add(slotNum);
                         }
                     }
@@ -566,7 +566,7 @@ public final class ItemScrollerMassCrafting {
                 }
             }
         } else {
-            int maxIterations = Math.max(16, container.inventorySlots.size() * 2);
+            int maxIterations = Math.max(16, container.slots.size() * 2);
             for (Map.Entry<ItemKey, List<Integer>> entry : groups.entrySet()) {
                 ItemStack target = entry.getKey().stack;
                 List<Integer> targetSlots = entry.getValue();
@@ -594,35 +594,35 @@ public final class ItemScrollerMassCrafting {
                     }
                     List<Integer> activeTargets = !emptySlots.isEmpty() ? emptySlots : unfilledSlots;
                     if (emptySlots.isEmpty() && activeTargets.size() > 1
-                            && container.getSlot(sourceSlot).getStack().getCount() < activeTargets.size()) {
+                            && container.getSlot(sourceSlot).getItem().getSize() < activeTargets.size()) {
                         break;
                     }
                     if (firstSourceSlot < 0) {
                         firstSourceSlot = sourceSlot;
                     }
 
-                    clicker.click(sourceSlot, 0, ClickType.PICKUP);
-                    ItemStack cursor = player.inventory.getItemStack();
+                    clicker.click(sourceSlot, 0, ActionType.PICKUP);
+                    ItemStack cursor = player.inventory.getCursorItem();
                     if (!areStacksEqualIgnoreCount(cursor, target)) {
                         if (cursor != null && !cursor.isEmpty()) {
-                            clicker.click(sourceSlot, 0, ClickType.PICKUP);
+                            clicker.click(sourceSlot, 0, ActionType.PICKUP);
                             clearCursor(container, player, clicker);
                         }
                         break;
                     }
 
-                    int cursorBefore = cursor.getCount();
+                    int cursorBefore = cursor.getSize();
                     dragSplitIntoSlots(activeTargets, clicker);
 
-                    cursor = player.inventory.getItemStack();
+                    cursor = player.inventory.getCursorItem();
                     if (cursor != null && !cursor.isEmpty()) {
-                        int cursorAfter = cursor.getCount();
-                        clicker.click(firstSourceSlot, 0, ClickType.PICKUP);
-                        cursor = player.inventory.getItemStack();
+                        int cursorAfter = cursor.getSize();
+                        clicker.click(firstSourceSlot, 0, ActionType.PICKUP);
+                        cursor = player.inventory.getCursorItem();
                         if (cursor != null && !cursor.isEmpty()) {
                             firstSourceSlot = sourceSlot;
-                            clicker.click(sourceSlot, 0, ClickType.PICKUP);
-                            cursor = player.inventory.getItemStack();
+                            clicker.click(sourceSlot, 0, ActionType.PICKUP);
+                            cursor = player.inventory.getCursorItem();
                             if (cursor != null && !cursor.isEmpty()) {
                                 clearCursor(container, player, clicker);
                             }
@@ -631,7 +631,7 @@ public final class ItemScrollerMassCrafting {
                             break;
                         }
                     }
-                    cursor = player.inventory.getItemStack();
+                    cursor = player.inventory.getCursorItem();
                     if (cursor != null && !cursor.isEmpty()) {
                         break;
                     }
@@ -643,43 +643,43 @@ public final class ItemScrollerMassCrafting {
         return isGridSlotsMatchingRecipe(recipeItems, container, gridRange);
     }
 
-    private static void collectTargetSlots(Container container, ItemStack target, List<Integer> targetSlots,
+    private static void collectTargetSlots(InventoryMenu container, ItemStack target, List<Integer> targetSlots,
             List<Integer> emptySlots, List<Integer> unfilledSlots) {
         for (int slotNum : targetSlots) {
-            Slot slot = container.getSlot(slotNum);
+            InventorySlot slot = container.getSlot(slotNum);
             if (slot == null) continue;
-            if (!slot.getHasStack()) {
+            if (!slot.hasItem()) {
                 emptySlots.add(slotNum);
                 unfilledSlots.add(slotNum);
             } else {
-                int limit = Math.min(target.getMaxStackSize(), slot.getSlotStackLimit());
-                if (slot.getStack().getCount() < limit) {
+                int limit = Math.min(target.getMaxSize(), slot.getMaxStackSize());
+                if (slot.getItem().getSize() < limit) {
                     unfilledSlots.add(slotNum);
                 }
             }
         }
     }
 
-    public static void dropSingleCraft(Slot outputSlot, SlotClicker clicker) {
-        int button = (outputSlot instanceof SlotCrafting || outputSlot.getStack().getCount() <= 1) ? 0 : 1;
-        clicker.click(outputSlot.slotNumber, button, ClickType.THROW);
+    public static void dropSingleCraft(InventorySlot outputSlot, SlotClicker clicker) {
+        int button = (outputSlot instanceof CraftingResultSlot || outputSlot.getItem().getSize() <= 1) ? 0 : 1;
+        clicker.click(outputSlot.index, button, ActionType.THROW);
     }
 
-    public static int countGridItems(Container container, IntRange gridRange) {
+    public static int countGridItems(InventoryMenu container, IntRange gridRange) {
         int total = 0;
         int first = gridRange.getFirst();
         int length = gridRange.getLength();
         for (int i = 0; i < length; i++) {
-            Slot slot = container.getSlot(first + i);
-            if (slot != null && slot.getHasStack()) {
-                total += slot.getStack().getCount();
+            InventorySlot slot = container.getSlot(first + i);
+            if (slot != null && slot.hasItem()) {
+                total += slot.getItem().getSize();
             }
         }
         return total;
     }
 
     public static int dropMatchingCrafts(ItemStack[] recipeItems, ItemStack expectedResult,
-            Container container, Slot outputSlot, IntRange gridRange, World world,
+            InventoryMenu container, InventorySlot outputSlot, IntRange gridRange, World world,
             SlotClicker clicker, int maxCrafts) {
         int crafted = 0;
         for (int i = 0; i < maxCrafts; i++) {
@@ -696,26 +696,26 @@ public final class ItemScrollerMassCrafting {
         return crafted;
     }
 
-    public static void throwMatchingResultsFromInventory(Container container, EntityPlayer player,
+    public static void throwMatchingResultsFromInventory(InventoryMenu container, PlayerEntity player,
             ItemStack expectedResult, SlotClicker clicker) {
         if (expectedResult == null || expectedResult.isEmpty()) {
             return;
         }
-        for (Slot slot : container.inventorySlots) {
-            if (!isPlayerMainOrHotbarSlot(slot, player) || !slot.getHasStack()) continue;
-            if (areStacksEqualIgnoreCount(slot.getStack(), expectedResult)) {
-                clicker.click(slot.slotNumber, 1, ClickType.THROW);
+        for (InventorySlot slot : container.slots) {
+            if (!isPlayerMainOrHotbarSlot(slot, player) || !slot.hasItem()) continue;
+            if (areStacksEqualIgnoreCount(slot.getItem(), expectedResult)) {
+                clicker.click(slot.index, 1, ActionType.THROW);
             }
         }
     }
 
-    public static void runMassCraft(ItemStack[] recipeItems, ItemStack expectedResult, Container container,
-            Slot outputSlot, IntRange gridRange, EntityPlayer player, World world, SlotClicker clicker) {
+    public static void runMassCraft(ItemStack[] recipeItems, ItemStack expectedResult, InventoryMenu container,
+            InventorySlot outputSlot, IntRange gridRange, PlayerEntity player, World world, SlotClicker clicker) {
         if (container == null || outputSlot == null || player == null || clicker == null
                 || !isValidGridRange(container, gridRange) || expectedResult == null || expectedResult.isEmpty()) {
             return;
         }
-        if (isAwaitingResync(container.windowId)) {
+        if (isAwaitingResync(container.networkId)) {
             return;
         }
         if (!clearCursor(container, player, clicker)) {
@@ -745,8 +745,8 @@ public final class ItemScrollerMassCrafting {
         }
     }
 
-    public static boolean craftAsManyItemsAsPossible(StoredCraftingRecipe recipe, Slot outputSlot,
-            GuiContainer gui, Minecraft mc) {
+    public static boolean craftAsManyItemsAsPossible(StoredCraftingRecipe recipe, InventorySlot outputSlot,
+            InventoryMenuScreen gui, Minecraft mc) {
         if (recipe == null || outputSlot == null || gui == null || mc == null || mc.player == null) {
             return false;
         }
@@ -755,19 +755,19 @@ public final class ItemScrollerMassCrafting {
             return false;
         }
         ItemStack[] items = effectiveRecipeItems(recipe, gui, mc.world);
-        craftAsManyItemsAsPossible(items, recipe.getResult(), gui.inventorySlots, outputSlot,
+        craftAsManyItemsAsPossible(items, recipe.getResult(), gui.menu, outputSlot,
                 gridRange, mc.player, mc.world, minecraftClicker(gui, mc));
         return true;
     }
 
     public static void craftAsManyItemsAsPossible(ItemStack[] recipeItems, ItemStack expectedResult,
-            Container container, Slot outputSlot, IntRange gridRange, EntityPlayer player,
+            InventoryMenu container, InventorySlot outputSlot, IntRange gridRange, PlayerEntity player,
             World world, SlotClicker clicker) {
         if (container == null || outputSlot == null || player == null || clicker == null
                 || !isValidGridRange(container, gridRange) || expectedResult == null || expectedResult.isEmpty()) {
             return;
         }
-        if (isAwaitingResync(container.windowId)) {
+        if (isAwaitingResync(container.networkId)) {
             return;
         }
         for (int i = 0; i < MAX_SHIFT_CRAFTS; i++) {
@@ -775,7 +775,7 @@ public final class ItemScrollerMassCrafting {
                 break;
             }
             int gridBefore = countGridItems(container, gridRange);
-            clicker.click(outputSlot.slotNumber, 0, ClickType.QUICK_MOVE);
+            clicker.click(outputSlot.index, 0, ActionType.QUICK_MOVE);
             if (countGridItems(container, gridRange) >= gridBefore) {
                 break;
             }
@@ -788,23 +788,23 @@ public final class ItemScrollerMassCrafting {
         }
     }
 
-    public static boolean dropStacksWhileHasItem(GuiContainer gui, int slotNum, ItemStack stackReference, Minecraft mc) {
+    public static boolean dropStacksWhileHasItem(InventoryMenuScreen gui, int slotNum, ItemStack stackReference, Minecraft mc) {
         if (gui == null || mc == null || mc.player == null || stackReference == null || stackReference.isEmpty()) {
             return false;
         }
-        Container container = gui.inventorySlots;
-        if (slotNum < 0 || slotNum >= container.inventorySlots.size()) {
+        InventoryMenu container = gui.menu;
+        if (slotNum < 0 || slotNum >= container.slots.size()) {
             return false;
         }
-        Slot outputSlot = container.getSlot(slotNum);
-        if (!(outputSlot instanceof SlotCrafting)) {
+        InventorySlot outputSlot = container.getSlot(slotNum);
+        if (!(outputSlot instanceof CraftingResultSlot)) {
             return false;
         }
         IntRange gridRange = getCraftingGridSlots(gui, outputSlot);
         if (gridRange == null) {
             return false;
         }
-        if (isAwaitingResync(container.windowId)) {
+        if (isAwaitingResync(container.networkId)) {
             return true;
         }
         SlotClicker clicker = minecraftClicker(gui, mc);
@@ -821,12 +821,12 @@ public final class ItemScrollerMassCrafting {
         return true;
     }
 
-    public static boolean handleRecipeRightClick(GuiContainer gui, Minecraft mc, Object recipeStorage,
+    public static boolean handleRecipeRightClick(InventoryMenuScreen gui, Minecraft mc, Object recipeStorage,
             int index, boolean isShiftDown) {
         if (gui == null || mc == null || mc.player == null) {
             return false;
         }
-        Slot outputSlot = getFirstCraftingOutputSlot(gui);
+        InventorySlot outputSlot = getFirstCraftingOutputSlot(gui);
         if (outputSlot == null) {
             return false;
         }
@@ -841,15 +841,15 @@ public final class ItemScrollerMassCrafting {
         if (recipe == null || recipe.getResult() == null || recipe.getResult().isEmpty()) {
             return false;
         }
-        if (isAwaitingResync(gui.inventorySlots.windowId)) {
+        if (isAwaitingResync(gui.menu.networkId)) {
             return true;
         }
         ItemStack[] effective = effectiveRecipeItems(recipe, gui, mc.world);
-        if (!isCraftingOutputValid(effective, recipe.getResult(), gui.inventorySlots, outputSlot, gridRange, mc.world)) {
+        if (!isCraftingOutputValid(effective, recipe.getResult(), gui.menu, outputSlot, gridRange, mc.world)) {
             return true;
         }
-        if (isShiftDown && mc.gameSettings != null && Keys.isKeyDown(mc.gameSettings.keyBindDrop.getKeyCode())) {
-            dropMatchingCrafts(effective, recipe.getResult(), gui.inventorySlots, outputSlot, gridRange,
+        if (isShiftDown && mc.options != null && Keys.isKeyDown(mc.options.dropKey.getKeyCode())) {
+            dropMatchingCrafts(effective, recipe.getResult(), gui.menu, outputSlot, gridRange,
                     mc.world, minecraftClicker(gui, mc), MAX_DROP_CRAFTS_PER_CYCLE);
             return true;
         }
@@ -862,11 +862,11 @@ public final class ItemScrollerMassCrafting {
         if (getFirstOutputSlotMethod == null || storage == null || getSelectedRecipeMethod == null) {
             return false;
         }
-        if (mc == null || mc.player == null || mc.world == null || !(mc.currentScreen instanceof GuiContainer)) {
+        if (mc == null || mc.player == null || mc.world == null || !(mc.screen instanceof InventoryMenuScreen)) {
             return false;
         }
-        GuiContainer gui = (GuiContainer) mc.currentScreen;
-        Slot outputSlot = getFirstCraftingOutputSlot(gui);
+        InventoryMenuScreen gui = (InventoryMenuScreen) mc.screen;
+        InventorySlot outputSlot = getFirstCraftingOutputSlot(gui);
         IntRange gridRange = outputSlot != null ? getCraftingGridSlots(gui, outputSlot) : null;
         StoredCraftingRecipe recipe = getSelectedRecipeFromStorage(storage);
         if (outputSlot == null || gridRange == null || recipe == null
@@ -874,7 +874,7 @@ public final class ItemScrollerMassCrafting {
             return true;
         }
         ItemStack[] effective = effectiveRecipeItems(recipe, gui, mc.world);
-        runMassCraft(effective, recipe.getResult(), gui.inventorySlots, outputSlot, gridRange,
+        runMassCraft(effective, recipe.getResult(), gui.menu, outputSlot, gridRange,
                 mc.player, mc.world, minecraftClicker(gui, mc));
         return true;
     }
@@ -886,8 +886,8 @@ public final class ItemScrollerMassCrafting {
         bridgeInitialized = true;
         try {
             Class<?> handlerClass = Class.forName("fi.dy.masa.itemscroller.recipes.CraftingHandler");
-            getFirstOutputSlotMethod = handlerClass.getMethod("getFirstCraftingOutputSlotForGui", GuiContainer.class);
-            getCraftingGridSlotsMethod = handlerClass.getMethod("getCraftingGridSlots", GuiContainer.class, Slot.class);
+            getFirstOutputSlotMethod = handlerClass.getMethod("getFirstCraftingOutputSlotForGui", InventoryMenuScreen.class);
+            getCraftingGridSlotsMethod = handlerClass.getMethod("getCraftingGridSlots", InventoryMenuScreen.class, InventorySlot.class);
         } catch (Throwable ignored) {
             getFirstOutputSlotMethod = null;
             getCraftingGridSlotsMethod = null;
@@ -909,27 +909,27 @@ public final class ItemScrollerMassCrafting {
         }
     }
 
-    private static Slot getFirstCraftingOutputSlot(GuiContainer gui) {
+    private static InventorySlot getFirstCraftingOutputSlot(InventoryMenuScreen gui) {
         ensureBridge();
         if (getFirstOutputSlotMethod != null) {
             try {
                 Object result = getFirstOutputSlotMethod.invoke(null, gui);
-                if (result instanceof Slot) {
-                    return (Slot) result;
+                if (result instanceof InventorySlot) {
+                    return (InventorySlot) result;
                 }
             } catch (Throwable ignored) {
             }
         }
-        if (gui.inventorySlots instanceof ContainerWorkbench || gui.inventorySlots instanceof ContainerPlayer) {
-            Slot slot = gui.inventorySlots.getSlot(0);
-            if (slot instanceof SlotCrafting) {
+        if (gui.menu instanceof CraftingTableMenu || gui.menu instanceof PlayerMenu) {
+            InventorySlot slot = gui.menu.getSlot(0);
+            if (slot instanceof CraftingResultSlot) {
                 return slot;
             }
         }
         return null;
     }
 
-    public static IntRange getCraftingGridSlots(GuiContainer gui, Slot outputSlot) {
+    public static IntRange getCraftingGridSlots(InventoryMenuScreen gui, InventorySlot outputSlot) {
         ensureBridge();
         if (getCraftingGridSlotsMethod != null) {
             try {
@@ -940,10 +940,10 @@ public final class ItemScrollerMassCrafting {
             } catch (Throwable ignored) {
             }
         }
-        if (gui.inventorySlots instanceof ContainerWorkbench) {
+        if (gui.menu instanceof CraftingTableMenu) {
             return new IntRange(1, 9);
         }
-        if (gui.inventorySlots instanceof ContainerPlayer) {
+        if (gui.menu instanceof PlayerMenu) {
             return new IntRange(1, 4);
         }
         return null;

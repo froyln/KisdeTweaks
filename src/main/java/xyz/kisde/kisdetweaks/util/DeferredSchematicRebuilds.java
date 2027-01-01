@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.Set;
 import java.util.function.Predicate;
-import net.minecraft.client.renderer.chunk.RenderChunk;
+import net.minecraft.client.render.world.RenderChunk;
 
 public final class DeferredSchematicRebuilds {
     private static final ClassValue<MethodHandle> BUILD_IMMEDIATELY = findBuildMethod("updateChunkNow");
@@ -20,7 +20,7 @@ public final class DeferredSchematicRebuilds {
             @Override
             protected MethodHandle computeValue(Class<?> dispatcher) {
                 try {
-                    Class<?> chunk = Class.forName("fi.dy.masa.litematica.render.schematic.RenderChunkSchematicVbo",
+                    Class<?> chunk = Class.forName("litematica.render.schematic.RenderChunkSchematicVbo",
                             false, dispatcher.getClassLoader());
                     return MethodHandles.publicLookup().findVirtual(dispatcher, method,
                             MethodType.methodType(boolean.class, chunk))

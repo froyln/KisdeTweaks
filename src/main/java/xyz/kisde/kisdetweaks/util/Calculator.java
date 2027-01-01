@@ -46,10 +46,10 @@ public class Calculator {
         if (name.equals("dist") && (args.length == 4 || args.length == 7)) {
             double x0, y0, z0, x, y, z;
             if (args.length == 4) {
-                if (Minecraft.getMinecraft().player == null) throw new IllegalArgumentException("Player position unavailable");
-                x0 = Minecraft.getMinecraft().player.posX;
-                y0 = Minecraft.getMinecraft().player.posY;
-                z0 = Minecraft.getMinecraft().player.posZ;
+                if (Minecraft.getInstance().player == null) throw new IllegalArgumentException("Player position unavailable");
+                x0 = Minecraft.getInstance().player.x;
+                y0 = Minecraft.getInstance().player.y;
+                z0 = Minecraft.getInstance().player.z;
                 x = evaluate(args[1]); y = evaluate(args[2]); z = evaluate(args[3]);
             } else {
                 x0 = evaluate(args[1]); y0 = evaluate(args[2]); z0 = evaluate(args[3]);
@@ -131,7 +131,7 @@ public class Calculator {
                 case "x": return playerValue(0);
                 case "y": return playerValue(1);
                 case "z": return playerValue(2);
-                case "health": return Minecraft.getMinecraft().player == null ? 0 : Minecraft.getMinecraft().player.getHealth();
+                case "health": return Minecraft.getInstance().player == null ? 0 : Minecraft.getInstance().player.getHealth();
                 default: throw new IllegalArgumentException("Unknown variable " + variable);
             }
         }
@@ -152,8 +152,8 @@ public class Calculator {
     }
 
     private static double playerValue(int axis) {
-        if (Minecraft.getMinecraft().player == null) return 0;
-        return axis == 0 ? Minecraft.getMinecraft().player.posX : axis == 1 ? Minecraft.getMinecraft().player.posY : Minecraft.getMinecraft().player.posZ;
+        if (Minecraft.getInstance().player == null) return 0;
+        return axis == 0 ? Minecraft.getInstance().player.x : axis == 1 ? Minecraft.getInstance().player.y : Minecraft.getInstance().player.z;
     }
 
     private double finite(double value) {

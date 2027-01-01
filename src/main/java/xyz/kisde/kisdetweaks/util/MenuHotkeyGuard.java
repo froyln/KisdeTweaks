@@ -1,11 +1,11 @@
 package xyz.kisde.kisdetweaks.util;
 
-import fi.dy.masa.malilib.gui.BaseScreen;
-import fi.dy.masa.malilib.input.ActionResult;
-import fi.dy.masa.malilib.input.KeyAction;
-import fi.dy.masa.malilib.input.KeyBind;
-import fi.dy.masa.malilib.input.callback.HotkeyCallback;
-import net.minecraft.client.gui.GuiScreen;
+import malilib.gui.BaseScreen;
+import malilib.input.ActionResult;
+import malilib.input.KeyAction;
+import malilib.input.KeyBind;
+import malilib.input.callback.HotkeyCallback;
+import net.minecraft.client.gui.screen.Screen;
 
 public final class MenuHotkeyGuard {
     private static final ThreadLocal<Boolean> IN_CALLBACK = new ThreadLocal<>();
@@ -25,7 +25,7 @@ public final class MenuHotkeyGuard {
         }
     }
 
-    public static boolean shouldBlock(GuiScreen current, GuiScreen next) {
+    public static boolean shouldBlock(Screen current, Screen next) {
         return current instanceof BaseScreen && next instanceof BaseScreen
                 && Boolean.TRUE.equals(IN_CALLBACK.get())
                 && next != ((BaseScreen) current).getParent();

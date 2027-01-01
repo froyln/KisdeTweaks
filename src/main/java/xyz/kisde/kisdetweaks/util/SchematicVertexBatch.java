@@ -4,8 +4,8 @@ import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.List;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.client.renderer.vertex.VertexBuffer;
+import net.minecraft.client.render.vertex.DefaultVertexFormat;
+import net.minecraft.client.render.vertex.VertexBuffer;
 import net.minecraft.util.math.BlockPos;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -30,8 +30,8 @@ public final class SchematicVertexBatch {
         for (Source source : sources) {
             if (!(source.buffer instanceof VertexBufferAccessor)) return 0;
             VertexBufferAccessor access = (VertexBufferAccessor) source.buffer;
-            if (!DefaultVertexFormats.BLOCK.equals(access.kisdetweaks$getVertexFormat())
-                    || access.kisdetweaks$getVertexFormat().getSize() != STRIDE
+            if (!DefaultVertexFormat.BLOCK.equals(access.kisdetweaks$getVertexFormat())
+                    || access.kisdetweaks$getVertexFormat().getVertexSize() != STRIDE
                     || access.kisdetweaks$getVertexCount() % 4 != 0 || access.kisdetweaks$getBufferId() <= 0) return 0;
             long bytes = SchematicVertexSnapshot.byteSize(access.kisdetweaks$getVertexCount(), STRIDE);
             if (bytes == 0 || bytes > byteBudget - total) return 0;
@@ -61,7 +61,7 @@ public final class SchematicVertexBatch {
             }
 
             cursor.flip();
-            output = new VertexBuffer(DefaultVertexFormats.BLOCK);
+            output = new VertexBuffer(DefaultVertexFormat.BLOCK);
             VertexBufferAccessor access = (VertexBufferAccessor) output;
             if (access.kisdetweaks$getBufferId() <= 0) return null;
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, access.kisdetweaks$getBufferId());
@@ -72,7 +72,7 @@ public final class SchematicVertexBatch {
             return output;
         } finally {
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, binding);
-            if (!complete && output != null) output.deleteGlBuffers();
+            if (!complete && output != null) output.delete();
         }
     }
 
@@ -94,7 +94,7 @@ public final class SchematicVertexBatch {
 
         public Source(VertexBuffer buffer, BlockPos origin) {
             this.buffer = buffer;
-            this.origin = origin.toImmutable();
+            this.origin = origin.immutable();
         }
     }
 }

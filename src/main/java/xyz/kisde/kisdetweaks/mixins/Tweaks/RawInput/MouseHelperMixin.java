@@ -1,6 +1,5 @@
 package xyz.kisde.kisdetweaks.mixins.Tweaks.RawInput;
 
-import net.minecraft.util.MouseHelper;
 import org.lwjgl.input.Mouse;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -10,30 +9,30 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
 import xyz.kisde.kisdetweaks.util.RawInput;
 
-@Mixin(MouseHelper.class)
+@Mixin(net.minecraft.client.Mouse.class)
 public abstract class MouseHelperMixin {
     @Shadow
-    public int deltaX;
+    public int x;
 
     @Shadow
-    public int deltaY;
+    public int y;
 
-    @Inject(method = "mouseXYChange", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
     private void onMouseXYChange(CallbackInfo ci) {
         if (TweaksToggle.RAW_INPUT.getBooleanValue() && RawInput.mouse != null) {
-            this.deltaX = RawInput.dx.getAndSet(0);
-            this.deltaY = -RawInput.dy.getAndSet(0);
+            this.x = RawInput.dx.getAndSet(0);
+            this.y = -RawInput.dy.getAndSet(0);
             ci.cancel();
         }
     }
 
-    @Inject(method = "grabMouseCursor", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "lock", at = @At("HEAD"), cancellable = true)
     private void rawGrabMouseCursor(CallbackInfo ci) {
         if (TweaksToggle.RAW_INPUT.getBooleanValue() && RawInput.mouse != null) {
             Mouse.setGrabbed(true);
-            this.deltaX = 0;
+            this.x = 0;
             RawInput.dx.set(0);
-            this.deltaY = 0;
+            this.y = 0;
             RawInput.dy.set(0);
             ci.cancel();
         }

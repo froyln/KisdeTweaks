@@ -1,6 +1,6 @@
 package xyz.kisde.kisdetweaks.mixins.Optimizations;
 
-import fi.dy.masa.malilib.util.MathUtils;
+import malilib.util.MathUtils;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -19,7 +19,7 @@ import xyz.kisde.kisdetweaks.util.StreamedSchematicSave;
 import xyz.kisde.kisdetweaks.util.StreamedSchematicStorage;
 
 @Pseudo
-@Mixin(targets = "fi.dy.masa.litematica.schematic.container.LitematicaBitArray", remap = false)
+@Mixin(targets = "litematica.schematic.container.LitematicaBitArray", remap = false)
 public abstract class MixinLitematicaBitArray implements StreamedSchematicStorage.Consumer {
     @Shadow(remap = false) @Final @Mutable private long[] longArray;
     @Shadow(remap = false) @Final private int bitsPerEntry;
@@ -28,7 +28,7 @@ public abstract class MixinLitematicaBitArray implements StreamedSchematicStorag
     @Unique private volatile SparseSchematicWords kisdetweaks$sparseWords;
 
     @Redirect(method = "<init>(IJ[J)V", at = @At(value = "INVOKE",
-            target = "Lfi/dy/masa/malilib/util/MathUtils;roundUp(JJ)J"), remap = false, require = 1)
+            target = "Lmalilib/util/MathUtils;roundUp(JJ)J"), remap = false, require = 1)
     private long kisdetweaks$chooseInitialStorage(long packedBits, long alignment) {
         if (Configs.Optimizations.isEnabled(Configs.Optimizations.LITEMATICA_COMPACT_STORAGE)) {
             int words = SparseSchematicWords.initialPageWords(packedBits);

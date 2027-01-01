@@ -1,10 +1,9 @@
 package xyz.kisde.kisdetweaks.mixins.Tweaks.perventDigBlocksBelow;
 
+import net.minecraft.client.ClientPlayerInteractionManager;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.multiplayer.PlayerControllerMP;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -13,32 +12,32 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
 
-@Mixin(PlayerControllerMP.class)
+@Mixin(ClientPlayerInteractionManager.class)
 public abstract class MixinPlayerControllerMP {
     @Shadow
     @Final
-    private Minecraft mc;
+    private Minecraft minecraft;
 
     @Inject(
-            method = "clickBlock",
+            method = "startMiningBlock",
             at = @At("HEAD"),
             cancellable = true
     )
-    private void cancelClick(BlockPos loc, EnumFacing face, CallbackInfoReturnable<Boolean> cir) {
-        if (TweaksToggle.PREVENT_DIG_BLOCKS_BELOW.getBooleanValue() && loc.getY() < mc.player.posY && !mc.player.isSneaking()) {
-            ((PlayerControllerMP) (Object) this).resetBlockRemoving();
+    private void cancelClick(BlockPos loc, Direction face, CallbackInfoReturnable<Boolean> cir) {
+        if (TweaksToggle.PREVENT_DIG_BLOCKS_BELOW.getBooleanValue() && loc.getY() < minecraft.player.y && !minecraft.player.isSneaking()) {
+            ((ClientPlayerInteractionManager) (Object) this).stopMiningBlock();
             cir.setReturnValue(false);
         }
     }
 
     @Inject(
-            method = "onPlayerDamageBlock",
+            method = "tickBlockMining",
             at = @At("HEAD"),
             cancellable = true
     )
-    private void cancelDamage(BlockPos loc, EnumFacing directionFacing, CallbackInfoReturnable<Boolean> cir) {
-        if (TweaksToggle.PREVENT_DIG_BLOCKS_BELOW.getBooleanValue() && loc.getY() < mc.player.posY && !mc.player.isSneaking()) {
-            ((PlayerControllerMP) (Object) this).resetBlockRemoving();
+    private void cancelDamage(BlockPos loc, Direction directionFacing, CallbackInfoReturnable<Boolean> cir) {
+        if (TweaksToggle.PREVENT_DIG_BLOCKS_BELOW.getBooleanValue() && loc.getY() < minecraft.player.y && !minecraft.player.isSneaking()) {
+            ((ClientPlayerInteractionManager) (Object) this).stopMiningBlock();
             cir.setReturnValue(false);
         }
     }

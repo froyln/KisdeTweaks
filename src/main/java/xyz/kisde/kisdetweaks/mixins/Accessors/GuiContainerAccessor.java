@@ -1,21 +1,21 @@
 package xyz.kisde.kisdetweaks.mixins.Accessors;
 
-import net.minecraft.client.gui.inventory.GuiContainer;
-import net.minecraft.inventory.ClickType;
-import net.minecraft.inventory.Container;
-import net.minecraft.inventory.Slot;
+import net.minecraft.client.gui.screen.inventory.menu.InventoryMenuScreen;
+import net.minecraft.inventory.menu.ActionType;
+import net.minecraft.inventory.menu.InventoryMenu;
+import net.minecraft.inventory.slot.InventorySlot;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(GuiContainer.class)
+@Mixin(InventoryMenuScreen.class)
 public interface GuiContainerAccessor {
-    @Invoker("checkHotbarKeys")
+    @Invoker("moveHoveredSlotToHotbar")
     boolean kisdetweaks$checkHotbarKeys(int keyCode);
-    @Invoker("getSlotAtPosition")
-    Slot kisdetweaks$getSlotAtPosition(int x, int y);
-    @Invoker("handleMouseClick")
-    void kisdetweaks$handleMouseClick(Slot slotIn, int slotId, int mouseButton, ClickType type);
-    @Accessor("hoveredSlot") Slot kisdetweaks$getHoveredSlot();
-    @Accessor("inventorySlots") Container kisdetweaks$getInventorySlots();
+    @Invoker("getSlot")
+    InventorySlot kisdetweaks$getSlotAtPosition(int x, int y);
+    @Invoker("clickSlot")
+    void kisdetweaks$handleMouseClick(InventorySlot slotIn, int slotId, int mouseButton, ActionType type);
+    @Accessor("hoveredSlot") InventorySlot kisdetweaks$getHoveredSlot();
+    @Accessor("menu") InventoryMenu kisdetweaks$getInventorySlots();
 }

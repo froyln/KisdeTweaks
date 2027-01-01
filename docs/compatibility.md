@@ -1,9 +1,9 @@
 # Compatibility
 
 - Minecraft Java Edition 1.12.2.
-- LiteLoader `1.12.2-SNAPSHOT`.
-- Required MaLiLib `0.52.0`, LiteLoader 1.12.2 build.
-- Optional Litematica shulker-pick integration; the tested instance uses Litematica 0.31.4 and MaLiLib 0.54.0.
+- Ornithe with Fabric Loader 0.19 and Ornithe Standard Libraries.
+- Required MaLiLib `0.60.2` for Ornithe.
+- Optional integrations: Litematica, Tweakeroo and Item Scroller `0.40.1` for Ornithe.
 - Forge and OptiFine combinations have not been validated.
 
 The project derives from LiteTweaker commit `8989bf167491ea9464b49e1341ade807de946893` under LGPL-3.0. The mod id, Java packages, metadata, and asset namespace use `kisdetweaks` / `xyz.kisde.kisdetweaks`.
@@ -12,7 +12,7 @@ Focused Minecraft runtime checks cover inventory hotkeys, redstone palette reloa
 
 ## Inventory regression checks
 
-In a disposable singleplayer world with Litematica 0.31.4:
+In a disposable singleplayer world with Litematica 0.40.1:
 
 1. Put a shulker containing the schematic's requested item in main inventory, remove loose copies of that item, switch to survival, and use Litematica pick-block. The box must reach the selected hotbar slot without a crash; after reopening inventory or rejoining, both the box NBT and displaced item must be preserved.
 2. Repeat with a matching box already in the hotbar: select that slot without moving its contents. With no matching box or the toggle disabled, leave Litematica's ordinary result unchanged.
@@ -22,6 +22,6 @@ In a disposable singleplayer world with Litematica 0.31.4:
 
 ## Book editing and night vision regression checks
 
-- Run `bash scripts/test-book-editor.sh` for selection, replacement, rejected edits, Unicode deletion, wrapped lines, and vertical navigation.
+- Run `./gradlew check` for selection, replacement, rejected edits, Unicode deletion, wrapped lines, and vertical navigation.
 - In an unsigned book, use arrows and Shift+Arrows across wrapped lines; copy, cut, paste, delete, and replace a selection. Close and reopen to confirm saved text. Page changes must reset selection; signing and disabling Better Books must keep vanilla behavior.
 - With VoxelMap enabled and no night vision potion, toggle Fake Night Vision repeatedly and check both the HUD and lighting. A real night vision effect must still expire normally; fake vision must never appear in the player potion inventory.

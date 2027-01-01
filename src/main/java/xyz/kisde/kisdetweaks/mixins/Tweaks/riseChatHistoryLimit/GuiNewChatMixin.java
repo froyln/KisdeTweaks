@@ -1,15 +1,15 @@
 package xyz.kisde.kisdetweaks.mixins.Tweaks.riseChatHistoryLimit;
 
-import net.minecraft.client.gui.GuiNewChat;
+import net.minecraft.client.gui.chat.ChatGui;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
 
-@Mixin(GuiNewChat.class)
+@Mixin(ChatGui.class)
 public abstract class GuiNewChatMixin {
     @ModifyConstant(
-            method = "setChatLine",
+            method = "addMessage(Lnet/minecraft/text/Text;IIZ)V",
             constant = @Constant(intValue = 100)
     )
     private int riseChatLimit(int constant){

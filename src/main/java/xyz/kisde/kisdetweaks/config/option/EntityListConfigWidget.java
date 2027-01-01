@@ -1,13 +1,13 @@
 package xyz.kisde.kisdetweaks.config.option;
 
-import fi.dy.masa.malilib.gui.config.ConfigWidgetContext;
-import fi.dy.masa.malilib.gui.widget.button.BaseValueListEditButton;
-import fi.dy.masa.malilib.gui.widget.button.GenericButton;
-import fi.dy.masa.malilib.gui.widget.list.entry.DataListEntryWidgetData;
-import fi.dy.masa.malilib.gui.widget.list.entry.config.list.BaseValueListConfigWidget;
-import fi.dy.masa.malilib.util.StringUtils;
+import malilib.gui.config.ConfigWidgetContext;
+import malilib.gui.widget.button.BaseValueListEditButton;
+import malilib.gui.widget.button.GenericButton;
+import malilib.gui.widget.list.entry.DataListEntryWidgetData;
+import malilib.gui.widget.list.entry.config.list.BaseValueListConfigWidget;
+import malilib.util.StringUtils;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.living.player.PlayerEntity;
 import xyz.kisde.kisdetweaks.util.EntityUtils;
 
 public class EntityListConfigWidget extends BaseValueListConfigWidget<Class <? extends Entity>, EntityListConfig> {
@@ -22,7 +22,7 @@ public class EntityListConfigWidget extends BaseValueListConfigWidget<Class <? e
 
         return new BaseValueListEditButton<>(width, height, config,
                 this::updateWidgetState,
-                () -> EntityPlayer.class,
+                () -> PlayerEntity.class,
                 EntityUtils::getEntityList,
                 EntityUtils::getEntityRegistryName,
                 null,

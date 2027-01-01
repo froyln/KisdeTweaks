@@ -11,10 +11,10 @@ import xyz.kisde.kisdetweaks.mixins.Accessors.BlockAccessor;
 @Mixin(Block.class)
 public abstract class MixinBlock {
     @Inject(
-            method = "registerBlocks",
+            method = "init",
             at = @At("HEAD")
     )
     private static void regSV(CallbackInfo ci) {
-        BlockAccessor.invokeRegisterBlock(555, "fakesv", (new BlockFakeSV()).setTranslationKey("fakesv"));
+        BlockAccessor.invokeRegister(555, "fakesv", (new BlockFakeSV()).setKey("fakesv"));
     }
 }

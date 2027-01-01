@@ -1,18 +1,18 @@
 package xyz.kisde.kisdetweaks.util;
 
-import net.minecraft.block.BlockPistonBase;
-import net.minecraft.block.material.EnumPushReaction;
-import net.minecraft.block.state.BlockPistonStructureHelper;
-import net.minecraft.block.state.IBlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.PistonBaseBlock;
+import net.minecraft.block.piston.PistonMoveBehavior;
+import net.minecraft.block.piston.PistonMoveStructureResolver;
+import net.minecraft.block.state.BlockState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.EntityRenderer;
-import net.minecraft.client.renderer.entity.RenderManager;
-import net.minecraft.client.multiplayer.WorldClient;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Blocks;
-import net.minecraft.util.EnumFacing;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.entity.EntityRenderDispatcher;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.text.Formatting;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.math.Direction;
 import xyz.kisde.kisdetweaks.config.Configs;
 
 import java.util.ArrayList;
@@ -25,12 +25,12 @@ public final class PistonPreview {
 
     private PistonPreview() { }
 
-    public static boolean handleRightClick(WorldClient world, BlockPos pos, EntityPlayer player) {
-        if (!Configs.Generic.PISTORDER_ENABLED.getBooleanValue() || player.isSneaking() || !player.getHeldItemMainhand().isEmpty()) return false;
-        IBlockState state = world.getBlockState(pos);
-        if (!(state.getBlock() instanceof BlockPistonBase)) return false;
+    public static boolean handleRightClick(ClientWorld world, BlockPos pos, PlayerEntity player) {
+        if (!Configs.Generic.PISTORDER_ENABLED.getBooleanValue() || player.isSneaking() || !player.getItemInMainHand().isEmpty()) return false;
+        BlockState state = world.getBlockState(pos);
+        if (!(state.getBlock() instanceof PistonBaseBlock)) return false;
         boolean sticky = state.getBlock() == Blocks.STICKY_PISTON;
-        boolean extended = state.getValue(BlockPistonBase.EXTENDED);
+        boolean extended = state.get(PistonBaseBlock.EXTENDED);
         if (extended && !sticky) return false;
 
         Display display = find(world, pos);
@@ -49,9 +49,9 @@ public final class PistonPreview {
 
     public static void render(float partialTicks) {
         if (!Configs.Generic.PISTORDER_ENABLED.getBooleanValue()) { clear(); return; }
-        Minecraft mc = Minecraft.getMinecraft();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.world == null || mc.player == null) { clear(); return; }
-        RenderManager renderer = mc.getRenderManager();
+        EntityRenderDispatcher renderer = mc.getEntityRenderDispatcher();
         Iterator<Display> iterator = DISPLAYS.iterator();
         while (iterator.hasNext()) {
             Display display = iterator.next();
@@ -64,16 +64,16 @@ public final class PistonPreview {
         }
     }
 
-    private static Display find(WorldClient world, BlockPos pos) {
+    private static Display find(ClientWorld world, BlockPos pos) {
         for (Display display : DISPLAYS) if (display.world == world && display.pos.equals(pos)) return display;
         return null;
     }
 
     private static final class Display {
-        private final WorldClient world;
+        private final ClientWorld world;
         private final BlockPos pos;
-        private final IBlockState state;
-        private final EnumFacing facing;
+        private final BlockState state;
+        private final Direction facing;
         private final boolean sticky;
         private final boolean extending;
         private final List<BlockPos> moved = new ArrayList<>();
@@ -82,18 +82,18 @@ public final class PistonPreview {
         private boolean canMove;
         private BlockPos immovable;
 
-        private Display(WorldClient world, BlockPos pos, IBlockState state) {
+        private Display(ClientWorld world, BlockPos pos, BlockState state) {
             this.world = world;
-            this.pos = pos.toImmutable();
+            this.pos = pos.immutable();
             this.state = state;
-            this.facing = state.getValue(BlockPistonBase.FACING);
+            this.facing = state.get(PistonBaseBlock.FACING);
             this.sticky = state.getBlock() == Blocks.STICKY_PISTON;
-            this.extending = !state.getValue(BlockPistonBase.EXTENDED);
+            this.extending = !state.get(PistonBaseBlock.EXTENDED);
             refresh();
         }
 
         private boolean canUseIndirectMode() {
-            return world.isAirBlock(pos.offset(facing)) && !world.isAirBlock(pos.offset(facing, 2));
+            return world.isAir(pos.offset(facing)) && !world.isAir(pos.offset(facing, 2));
         }
 
         private void refresh() {
@@ -103,52 +103,52 @@ public final class PistonPreview {
                 simulatedPiston = pos.offset(facing);
                 simulatedExtending = true;
             }
-            BlockPistonStructureHelper helper = new BlockPistonStructureHelper(world, simulatedPiston, facing, simulatedExtending);
-            canMove = helper.canMove();
+            PistonMoveStructureResolver helper = new PistonMoveStructureResolver(world, simulatedPiston, facing, simulatedExtending);
+            canMove = helper.resolve();
             moved.clear();
-            moved.addAll(helper.getBlocksToMove());
+            moved.addAll(helper.getToMove());
             Collections.reverse(moved);
             destroyed.clear();
-            destroyed.addAll(helper.getBlocksToDestroy());
+            destroyed.addAll(helper.getToBreak());
             Collections.reverse(destroyed);
             immovable = null;
             if (!canMove && moved.size() < 12) {
-                EnumFacing moveDirection = simulatedExtending ? facing : facing.getOpposite();
+                Direction moveDirection = simulatedExtending ? facing : facing.getOpposite();
                 BlockPos candidate = simulatedExtending
                         ? simulatedPiston.offset(facing, moved.size() + 1)
                         : simulatedPiston.offset(facing, 2).offset(moveDirection, moved.size());
-                IBlockState candidateState = world.getBlockState(candidate);
+                BlockState candidateState = world.getBlockState(candidate);
                 if (!candidateState.getMaterial().isReplaceable()
-                        && candidateState.getPushReaction() != EnumPushReaction.DESTROY
-                        && !BlockPistonBase.canPush(candidateState, world, candidate, moveDirection, false, moveDirection)) {
+                        && candidateState.getPistonMoveBehavior() != PistonMoveBehavior.DESTROY
+                        && !PistonBaseBlock.canMoveBlock(candidateState, world, candidate, moveDirection, false, moveDirection)) {
                     immovable = candidate;
                 }
             }
         }
 
-        private void draw(Minecraft mc, RenderManager renderer, float partialTicks) {
-            if (mc.player.getDistanceSq(pos) > 64.0D * 64.0D) return;
+        private void draw(Minecraft mc, EntityRenderDispatcher renderer, float partialTicks) {
+            if (mc.player.getSquaredDistanceTo(pos) > 64.0D * 64.0D) return;
             String mode = indirect ? " (Indirect)" : "";
             String action = (extending ? "Push" : "Retract") + mode + " "
-                    + (canMove ? TextFormatting.GREEN + "√" : TextFormatting.RED + "×");
+                    + (canMove ? Formatting.GREEN + "√" : Formatting.RED + "×");
             drawLabel(mc, renderer, pos, 0.55D, action, partialTicks);
-            drawLabel(mc, renderer, pos, 0.35D, TextFormatting.GOLD + "Blocks: " + TextFormatting.WHITE + moved.size(), partialTicks);
+            drawLabel(mc, renderer, pos, 0.35D, Formatting.GOLD + "Blocks: " + Formatting.WHITE + moved.size(), partialTicks);
             for (int i = 0; i < moved.size(); i++) {
-                drawLabel(mc, renderer, moved.get(i), 0.5D, TextFormatting.AQUA.toString() + (i + 1), partialTicks);
+                drawLabel(mc, renderer, moved.get(i), 0.5D, Formatting.AQUA.toString() + (i + 1), partialTicks);
             }
             for (int i = 0; i < destroyed.size(); i++) {
-                drawLabel(mc, renderer, destroyed.get(i), 0.5D, TextFormatting.RED.toString() + (i + 1), partialTicks);
+                drawLabel(mc, renderer, destroyed.get(i), 0.5D, Formatting.RED.toString() + (i + 1), partialTicks);
             }
-            if (immovable != null) drawLabel(mc, renderer, immovable, 0.5D, TextFormatting.DARK_RED + "×", partialTicks);
+            if (immovable != null) drawLabel(mc, renderer, immovable, 0.5D, Formatting.DARK_RED + "×", partialTicks);
         }
     }
 
-    private static void drawLabel(Minecraft mc, RenderManager renderer, BlockPos pos, double yOffset, String text, float partialTicks) {
-        double x = pos.getX() + 0.5D - renderer.viewerPosX;
-        double y = pos.getY() + yOffset - renderer.viewerPosY;
-        double z = pos.getZ() + 0.5D - renderer.viewerPosZ;
+    private static void drawLabel(Minecraft mc, EntityRenderDispatcher renderer, BlockPos pos, double yOffset, String text, float partialTicks) {
+        double x = pos.getX() + 0.5D - renderer.cameraX;
+        double y = pos.getY() + yOffset - renderer.cameraY;
+        double z = pos.getZ() + 0.5D - renderer.cameraZ;
         if (x * x + y * y + z * z > 64.0D * 64.0D) return;
-        EntityRenderer.drawNameplate(mc.fontRenderer, text, (float)x, (float)y, (float)z, 0,
-                renderer.playerViewY, renderer.playerViewX, mc.gameSettings.thirdPersonView == 2, false);
+        GameRenderer.renderNameTag(mc.textRenderer, text, (float)x, (float)y, (float)z, 0,
+                renderer.cameraYaw, renderer.cameraPitch, mc.options.perspective == 2, false);
     }
 }

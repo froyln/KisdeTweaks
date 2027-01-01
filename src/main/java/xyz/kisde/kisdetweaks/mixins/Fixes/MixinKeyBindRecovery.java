@@ -1,12 +1,12 @@
 package xyz.kisde.kisdetweaks.mixins.Fixes;
 
 import java.util.List;
+import malilib.input.KeyBind;
+import malilib.input.KeyBindImpl;
+import malilib.input.Keys;
+import malilib.registry.Registry;
 import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
-import fi.dy.masa.malilib.input.KeyBind;
-import fi.dy.masa.malilib.input.KeyBindImpl;
-import fi.dy.masa.malilib.input.Keys;
-import fi.dy.masa.malilib.registry.Registry;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.input.Keyboard;

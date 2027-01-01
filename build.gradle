@@ -1,128 +1,115 @@
-buildscript {
-    repositories {
-        mavenLocal()
-        mavenCentral()
-        maven {
-            name = "sonatype"
-            url = "https://oss.sonatype.org/content/repositories/snapshots/"
-        }
-        maven {
-            name = "forge"
-            url = "https://files.minecraftforge.net/maven"
-        }
-        maven {
-            name = 'sponge'
-            url = 'https://repo.spongepowered.org/maven'
-        }
-        maven {
-            url = 'https://jitpack.io'
-        }
-        maven {
-            url 'https://masa.dy.fi/maven'
-        }
-    }
-    dependencies {
-        classpath 'net.minecraftforge.gradle:ForgeGradle:2.3-SNAPSHOT'
-        classpath 'org.spongepowered:mixingradle:0.4-SNAPSHOT'
-    }
-}
-
-repositories {
-    maven {
-        url 'https://masa.dy.fi/maven'
-    }
-}
-
-apply plugin: 'net.minecraftforge.gradle.liteloader'
-apply plugin: 'org.spongepowered.mixin'
-
-ext.configFile = file "gradle.properties"
-
-sourceCompatibility = 1.8
-targetCompatibility = 1.8
-
-compileJava {
-    sourceCompatibility = 1.8
-    targetCompatibility = 1.8
-    options.encoding = 'UTF-8'
-}
-
-configFile.withReader {
-    def prop = new Properties()
-    prop.load(it)
-    project.ext.config = new ConfigSlurper().parse prop
+plugins {
+    id 'fabric-loom' version '1.18-SNAPSHOT'
+    id 'ploceus' version '1.18-SNAPSHOT'
 }
 
 group = 'xyz.kisde'
-version = project.mod_version
-archivesBaseName = 'KisdeTweaks'
+version = '0.4.0'
+base.archivesName = 'kisdetweaks-ornithe-1.12.2'
 
-minecraft {
-    version = project.mcVersion
-    mappings = project.mcpMappings
-    runDir = "run"
-
-    replaceIn "Reference.java"
-    replace "@MOD_VERSION@", mod_version
+repositories {
+    // MaLiLib and Litematica are only on masa's site, which is not a Maven repository
+    exclusiveContent {
+        forRepository {
+            ivy {
+                url = 'https://masa.dy.fi/mcmods'
+                patternLayout { artifact '[module]/[module]-[revision].jar' }
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeGroup 'masa' }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
 }
 
-//compile files('malilib-liteloader-1.12.2-0.51.0-deobf.jar')
-//deobfCompile "malilib-liteloader-1.12.2-0.51.0-deobf.jar"
+// masa's Ornithe mods use the names of generation 1
+ploceus.setIntermediaryGeneration(1)
+
 dependencies {
-    //some gradle magic needed here I guess
-    //deobfCompile "fi.dy.masa.malilib:malilib-liteloader-1.12.2:0.51.0:deobf"
-}
-
-sourceSets {
-    main {
-        ext.refMap = 'mixins.' + config.mod_id + '.refmap.json'
-    }
-}
-
-mixin {
-    defaultObfuscationEnv notch
-}
-
-jar {
-    from litemod.outputs
-}
-
-litemod {
-    json {
-        name = config.mod_id
-        displayName = config.mod_name
-        mcversion = config.minecraft_version
-        version = config.mod_version
-        author = config.author
-
-        // Uncomment any of the following lines and fill in your own details as required
-        //requiredAPIs = [ 'someapi' ]
-        //tweakClass = 'name.of.tweaker.here'
-        dependsOn = ['malilib']
-        mixinConfigs = [ 'mixins.' + config.mod_id + '.json', 'mixins.' + config.mod_id + '.optimizations.json' ]
-    }
+    minecraft 'com.mojang:minecraft:1.12.2'
+    modImplementation 'net.fabricmc:fabric-loader:0.19.3'
+    exceptions ploceus.raven('1')
+    signatures ploceus.sparrow('1')
+    mappings ploceus.featherMappings('31')
+    ploceus.dependOsl('0.16.3')
+    modImplementation 'masa:malilib:ornithe-1.12.2-0.60.2'
+    modImplementation 'masa:litematica:ornithe-1.12.2-0.40.1'
+    modCompileOnly 'maven.modrinth:t5wuYk45:S5EtBWlf' // Tweakeroo 0.40.1
+    modCompileOnly 'maven.modrinth:JygyCSA4:oyB7vP8E' // Item Scroller 0.40.1
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 }
 
 processResources {
-    dependsOn compileJava
-    from("$buildDir/tmp/compileJava") {
-        include 'mixins.kisdetweaks.refmap.json'
-    }
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+}
 
-    // this will ensure that this task is redone when the versions change.
-    inputs.property "mod_version", project.config.mod_version
-    inputs.property "minecraft_version", project.config.minecraft_version
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 8
+}
 
-    // replace stuff in mcmod.info, nothing else
-    from(sourceSets.main.resources.srcDirs) {
-        include 'mcmod.info'
+// The tests are plain main classes that throw when something is wrong
+sourceSets.test.java.srcDirs = ['tests', 'tests/fixtures/free-camera', 'tests/fixtures/shader-gate']
+sourceSets.test.java.exclude 'fixtures/**'
+configurations.testImplementation.extendsFrom configurations.modCompileOnly
+tasks.named('compileTestJava') {
+    // sun.misc.Unsafe is hidden by --release 8
+    options.release = null
+    sourceCompatibility = targetCompatibility = '8'
+}
 
-        // replace version and mcversion
-        expand 'mod_version': project.config.mod_version, 'minecraft_version': project.config.minecraft_version
-    }
-
-    // copy everything else, thats not the mcmod.info
-    from(sourceSets.main.resources.srcDirs) {
-        exclude 'mcmod.info'
+// Minecraft's classes reach into each other's protected members once the readable names split them into packages. Fabric
+// repairs that at launch; the checks run without Fabric, so they get a copy of the game with every member public.
+def openMinecraft = tasks.register('openMinecraft') {
+    def output = layout.buildDirectory.file('tests/minecraft-open.jar')
+    outputs.file(output)
+    doLast {
+        def input = sourceSets.test.runtimeClasspath.files.find { it.name.startsWith('minecraft-merged') }
+        new java.util.zip.ZipFile(input).withCloseable { zip ->
+            new java.util.zip.ZipOutputStream(output.get().asFile.newOutputStream()).withCloseable { out ->
+                zip.entries().findAll { it.name.endsWith('.class') }.each { entry ->
+                    def reader = new org.objectweb.asm.ClassReader(zip.getInputStream(entry).bytes)
+                    def node = new org.objectweb.asm.tree.ClassNode()
+                    reader.accept(node, 0)
+                    def open = { int access -> (access & ~7) | 1 }
+                    node.access = open(node.access)
+                    node.fields.each { it.access = open(it.access) }
+                    node.methods.findAll { !(it.access & 2) }.each { it.access = open(it.access) }
+                    def writer = new org.objectweb.asm.ClassWriter(0)
+                    node.accept(writer)
+                    out.putNextEntry(new java.util.zip.ZipEntry(entry.name))
+                    out.write(writer.toByteArray())
+                }
+            }
+        }
     }
 }
+
+tasks.register('litematicaFixtures', Exec) {
+    def fixtures = layout.buildDirectory.dir('tests/fixtures').get().asFile
+    doFirst { fixtures.deleteDir() } // the generator only writes to an empty directory
+    commandLine 'python3', 'scripts/generate-litematica-fixtures.py', fixtures
+}
+
+fileTree('tests').matching { include '*Test.java' }.files*.name*.replace('.java', '').sort().each { name ->
+    def check = tasks.register("run${name}", JavaExec) {
+        dependsOn openMinecraft
+        classpath = files(openMinecraft) + sourceSets.test.runtimeClasspath
+        mainClass = name
+        enableAssertions = true
+        workingDir = layout.buildDirectory.dir("tests/${name}").get().asFile
+        doFirst { workingDir.mkdirs() }
+    }
+    tasks.named('check') { dependsOn check }
+}
+tasks.named('runLitematicaFixturesTest') {
+    dependsOn 'litematicaFixtures'
+    args layout.buildDirectory.dir('tests/fixtures').get().asFile
+}
+tasks.named('test') { enabled = false }
+
+jar { from('LICENSE') }

@@ -1,15 +1,15 @@
 package xyz.kisde.kisdetweaks.mixins.Tweaks.maxChatSize;
 
-import net.minecraft.client.gui.GuiNewChat;
+import net.minecraft.client.gui.chat.ChatGui;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import xyz.kisde.kisdetweaks.config.Configs;
 
-@Mixin(GuiNewChat.class)
+@Mixin(ChatGui.class)
 public abstract class GuiNewChatMixin {
     @ModifyConstant(
-            method = "calculateChatboxHeight",
+            method = "getHeight(F)I",
             constant = @Constant(floatValue = 160.0F),
             require = 0
     )
@@ -21,7 +21,7 @@ public abstract class GuiNewChatMixin {
     }
 
     @ModifyConstant(
-            method = "calculateChatboxWidth",
+            method = "getWidth(F)I",
             constant = @Constant(floatValue = 280.0F),
             require = 0
     )

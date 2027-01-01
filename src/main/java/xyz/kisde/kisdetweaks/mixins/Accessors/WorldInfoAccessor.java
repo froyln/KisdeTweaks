@@ -1,10 +1,10 @@
 package xyz.kisde.kisdetweaks.mixins.Accessors;
 
-import net.minecraft.world.storage.WorldInfo;
+import net.minecraft.world.WorldData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(WorldInfo.class)
+@Mixin(WorldData.class)
 public interface WorldInfoAccessor {
-    @Accessor("worldTime") long kisdetweaks$getStoredTime();
+    @Accessor("timeOfDay") long kisdetweaks$getStoredTime();
 }

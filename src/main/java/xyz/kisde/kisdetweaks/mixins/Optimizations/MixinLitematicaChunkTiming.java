@@ -1,7 +1,7 @@
 package xyz.kisde.kisdetweaks.mixins.Optimizations;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.chunk.RenderChunk;
+import net.minecraft.client.render.world.RenderChunk;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
@@ -18,7 +18,7 @@ import xyz.kisde.kisdetweaks.util.SchematicMotionPreview;
 import xyz.kisde.kisdetweaks.util.SchematicSectionView;
 
 @Pseudo
-@Mixin(targets = "fi.dy.masa.litematica.render.schematic.RenderChunkSchematicVbo", remap = false)
+@Mixin(targets = "litematica.render.schematic.RenderChunkSchematicVbo", remap = false)
 public abstract class MixinLitematicaChunkTiming {
     @Shadow(remap = false) private boolean overlayEnabled;
     @Shadow(remap = false) private boolean overlayTypeExtra;
@@ -32,7 +32,7 @@ public abstract class MixinLitematicaChunkTiming {
     }
 
     @Redirect(method = "rebuildChunk", at = @At(value = "INVOKE", ordinal = 1,
-            target = "Lfi/dy/masa/litematica/render/schematic/ChunkCacheSchematic;isEmpty()Z"),
+            target = "Llitematica/render/schematic/ChunkCacheSchematic;isEmpty()Z"),
             remap = false, require = 0, allow = 1)
     private boolean kisdetweaks$skipEmptySection(@Coerce Object clientView) {
         // This call is reached only after the schematic section returns empty.
@@ -51,7 +51,7 @@ public abstract class MixinLitematicaChunkTiming {
         long[] timing = kisdetweaks$timing.get();
         if (timing[0] == 0) return;
         SchematicBuildStats.record(timing[0], System.nanoTime(),
-                Minecraft.getMinecraft().isCallingFromMinecraftThread(), timing[1] != 0);
+                Minecraft.getInstance().isOnSameThread(), timing[1] != 0);
         timing[0] = 0;
     }
 

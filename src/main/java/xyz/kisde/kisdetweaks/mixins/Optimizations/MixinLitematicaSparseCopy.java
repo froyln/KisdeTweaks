@@ -10,14 +10,14 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import xyz.kisde.kisdetweaks.util.StreamedSchematicStorage;
 
 @Pseudo
-@Mixin(targets = "fi.dy.masa.litematica.schematic.container.LitematicaBlockStateContainerFull", remap = false)
+@Mixin(targets = "litematica.schematic.container.LitematicaBlockStateContainerFull", remap = false)
 public abstract class MixinLitematicaSparseCopy {
     @Unique private static final ThreadLocal<long[]> kisdetweaks$copyMarker = new ThreadLocal<>();
     @Unique private static final ThreadLocal<StreamedSchematicStorage.Consumer> kisdetweaks$repackSource =
             new ThreadLocal<>();
-    @Redirect(method = "copy()Lfi/dy/masa/litematica/schematic/container/LitematicaBlockStateContainerFull;",
+    @Redirect(method = "copy()Llitematica/schematic/container/LitematicaBlockStateContainerFull;",
             at = @At(value = "INVOKE",
-                    target = "Lfi/dy/masa/litematica/schematic/container/LitematicaBitArray;getBackingLongArray()[J"),
+                    target = "Llitematica/schematic/container/LitematicaBitArray;getBackingLongArray()[J"),
             remap = false, require = 1)
     private long[] kisdetweaks$copyBacking(@Coerce Object source) {
         kisdetweaks$copyMarker.remove();
@@ -37,9 +37,9 @@ public abstract class MixinLitematicaSparseCopy {
         }
     }
 
-    @ModifyArg(method = "copy()Lfi/dy/masa/litematica/schematic/container/LitematicaBlockStateContainerFull;",
+    @ModifyArg(method = "copy()Llitematica/schematic/container/LitematicaBlockStateContainerFull;",
             at = @At(value = "INVOKE",
-                    target = "Lfi/dy/masa/litematica/schematic/container/LitematicaBlockStateContainerFull;<init>(Lfq;I[J)V"),
+                    target = "Llitematica/schematic/container/LitematicaBlockStateContainerFull;<init>(Lnet/minecraft/util/math/Vec3i;I[J)V"),
             index = 2, remap = false, require = 1)
     private long[] kisdetweaks$preserveCopiedPages(long[] words) {
         long[] marker = kisdetweaks$copyMarker.get();
@@ -50,7 +50,7 @@ public abstract class MixinLitematicaSparseCopy {
     }
 
     @Redirect(method = "onResize", at = @At(value = "INVOKE",
-            target = "Lfi/dy/masa/litematica/schematic/container/LitematicaBitArray;size()J"),
+            target = "Llitematica/schematic/container/LitematicaBitArray;size()J"),
             remap = false, require = 1)
     private long kisdetweaks$repackIterations(@Coerce Object storage) {
         kisdetweaks$repackSource.remove();
@@ -71,7 +71,7 @@ public abstract class MixinLitematicaSparseCopy {
     }
 
     @Redirect(method = "onResize", at = @At(value = "INVOKE",
-            target = "Lfi/dy/masa/litematica/schematic/container/LitematicaBitArray;setAt(JI)V"),
+            target = "Llitematica/schematic/container/LitematicaBitArray;setAt(JI)V"),
             remap = false, require = 1)
     private void kisdetweaks$repackPaletteIds(@Coerce Object storage, long index, int value) {
         if (storage instanceof StreamedSchematicStorage.Consumer) {

@@ -1,7 +1,7 @@
 package xyz.kisde.kisdetweaks.mixins.Optimizations;
 
 import java.util.List;
-import net.minecraft.client.renderer.chunk.RenderChunk;
+import net.minecraft.client.render.world.RenderChunk;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
@@ -12,23 +12,23 @@ import xyz.kisde.kisdetweaks.util.SchematicOutlineList;
 import xyz.kisde.kisdetweaks.util.SchematicMotionPreview;
 
 @Pseudo
-@Mixin(targets = "fi.dy.masa.litematica.render.schematic.ChunkRenderContainerSchematic", remap = false)
+@Mixin(targets = "litematica.render.schematic.ChunkRenderContainerSchematic", remap = false)
 public abstract class MixinLitematicaOverlayContainer implements SchematicOutlineList {
     @Shadow(remap = false) protected List<RenderChunk> overlayRenderChunks;
 
     @Override
     public void kisdetweaks$hideMovingOverlays() {
-        overlayRenderChunks.removeIf(chunk -> SchematicMotionPreview.replaces(new ChunkPos(chunk.getPosition())));
+        overlayRenderChunks.removeIf(chunk -> SchematicMotionPreview.replaces(new ChunkPos(chunk.getOrigin())));
     }
 
     @Override
     public void kisdetweaks$filterOutlines(Entity camera, float partialTicks, double range) {
-        double cameraX = camera.lastTickPosX + (camera.posX - camera.lastTickPosX) * partialTicks;
-        double cameraY = camera.lastTickPosY + (camera.posY - camera.lastTickPosY) * partialTicks;
-        double cameraZ = camera.lastTickPosZ + (camera.posZ - camera.lastTickPosZ) * partialTicks;
+        double cameraX = camera.prevX + (camera.x - camera.prevX) * partialTicks;
+        double cameraY = camera.prevY + (camera.y - camera.prevY) * partialTicks;
+        double cameraZ = camera.prevZ + (camera.z - camera.prevZ) * partialTicks;
         double rangeSquared = range * range;
         overlayRenderChunks.removeIf(chunk -> {
-            BlockPos pos = chunk.getPosition();
+            BlockPos pos = chunk.getOrigin();
             double dx = pos.getX() + 8.0 - cameraX;
             double dy = pos.getY() + 8.0 - cameraY;
             double dz = pos.getZ() + 8.0 - cameraZ;

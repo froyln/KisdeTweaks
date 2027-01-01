@@ -1,21 +1,19 @@
 package xyz.kisde.kisdetweaks.mixins.Fixes;
 
-import fi.dy.masa.malilib.util.position.PositionUtils.HitPart;
-import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.multiplayer.PlayerControllerMP;
-import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.block.*;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.block.properties.IProperty;
-import net.minecraft.item.ItemBlock;
-import net.minecraft.init.Blocks;
-import net.minecraft.init.Items;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.block.state.property.Property;
+import net.minecraft.client.ClientPlayerInteractionManager;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.EnumActionResult;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
+import net.minecraft.item.Items;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
@@ -25,16 +23,17 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.lang.ref.WeakReference;
+import malilib.util.position.PositionUtils.HitPart;
 import xyz.kisde.kisdetweaks.config.Configs;
 import xyz.kisde.kisdetweaks.util.PlacementOrientationProtocol;
 
 @Pseudo
-@Mixin(targets = "fi.dy.masa.tweakeroo.tweaks.PlacementTweaks")
+@Mixin(targets = "tweakeroo.tweaks.PlacementTweaks")
 public abstract class MixinTweakerooPlacement {
     @Unique private static Integer kisdetweaks$orientation;
     @Unique private static Block kisdetweaks$block;
     @Unique private static boolean kisdetweaks$usingTick;
-    @Unique private static WeakReference<WorldClient> kisdetweaks$world;
+    @Unique private static WeakReference<ClientWorld> kisdetweaks$world;
 
     @Inject(method = "onUsingTick", at = @At("HEAD"), remap = false)
     private static void kisdetweaks$beginTick(CallbackInfo ci) {
@@ -54,67 +53,67 @@ public abstract class MixinTweakerooPlacement {
     }
 
     @Redirect(method = "processRightClickBlockWrapper", remap = false,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/PlayerControllerMP;processRightClickBlock(Lnet/minecraft/client/entity/EntityPlayerSP;Lnet/minecraft/client/multiplayer/WorldClient;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;Lnet/minecraft/util/math/Vec3d;Lnet/minecraft/util/EnumHand;)Lnet/minecraft/util/EnumActionResult;", ordinal = 0, remap = true))
-    private static EnumActionResult kisdetweaks$keepFacing(PlayerControllerMP controller,
-            EntityPlayerSP player, WorldClient world, BlockPos pos, EnumFacing side, Vec3d hit, EnumHand hand) {
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/ClientPlayerInteractionManager;useBlock(Lnet/minecraft/client/entity/living/player/LocalClientPlayerEntity;Lnet/minecraft/client/world/ClientWorld;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/Direction;Lnet/minecraft/util/math/Vec3d;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;", ordinal = 0, remap = true))
+    private static InteractionResult kisdetweaks$keepFacing(ClientPlayerInteractionManager controller,
+            LocalClientPlayerEntity player, ClientWorld world, BlockPos pos, Direction side, Vec3d hit, InteractionHand hand) {
         if (world != (kisdetweaks$world != null ? kisdetweaks$world.get() : null)) {
             kisdetweaks$orientation = null;
             kisdetweaks$block = null;
             kisdetweaks$world = world != null ? new WeakReference<>(world) : null;
         }
-        ItemStack stack = player.getHeldItem(hand);
-        Block block = stack.getItem() instanceof ItemBlock ? ((ItemBlock) stack.getItem()).getBlock()
-                : stack.getItem() == Items.REPEATER ? Blocks.UNPOWERED_REPEATER
-                : stack.getItem() == Items.COMPARATOR ? Blocks.UNPOWERED_COMPARATOR : null;
+        ItemStack stack = player.getItemInHand(hand);
+        Block block = stack.getItem() instanceof BlockItem ? ((BlockItem) stack.getItem()).getBlock()
+                : stack.getItem() == Items.REPEATER ? Blocks.REPEATER
+                : stack.getItem() == Items.COMPARATOR ? Blocks.COMPARATOR : null;
         if (!Configs.Fixes.FAST_OBSERVER_PLACEMENT_FIX.getBooleanValue() || !kisdetweaks$supported(block)) {
             kisdetweaks$orientation = null;
             kisdetweaks$block = null;
-            return controller.processRightClickBlock(player, world, pos, side, hit, hand);
+            return controller.useBlock(player, world, pos, side, hit, hand);
         }
         if (block != kisdetweaks$block || !kisdetweaks$usingTick) kisdetweaks$orientation = null;
         kisdetweaks$block = block;
-        BlockPos placement = world.getBlockState(pos).getBlock().isReplaceable(world, pos) ? pos : pos.offset(side);
+        BlockPos placement = world.getBlockState(pos).getBlock().canBeReplaced(world, pos) ? pos : pos.offset(side);
         int protocol = (int) (hit.x - pos.getX());
-        if (protocol < 2 || block instanceof BlockTrapDoor) {
-            IBlockState state = block.getStateForPlacement(world, placement, side,
+        if (protocol < 2 || block instanceof TrapdoorBlock) {
+            BlockState state = block.getPlacementState(world, placement, side,
                     (float) (hit.x - pos.getX()), (float) (hit.y - pos.getY()),
                     (float) (hit.z - pos.getZ()), stack.getMetadata(), player);
-            EnumFacing facing = null;
-            for (IProperty<?> property : state.getPropertyKeys()) {
-                if ("facing".equals(property.getName()) && state.getValue(property) instanceof EnumFacing) {
-                    facing = (EnumFacing) state.getValue(property);
+            Direction facing = null;
+            for (Property<?> property : state.properties()) {
+                if ("facing".equals(property.getName()) && state.get(property) instanceof Direction) {
+                    facing = (Direction) state.get(property);
                     break;
                 }
             }
-            if (facing == null) return controller.processRightClickBlock(player, world, pos, side, hit, hand);
-            boolean upper = block instanceof BlockStairs && state.getValue(BlockStairs.HALF) == BlockStairs.EnumHalf.TOP
-                    || block instanceof BlockTrapDoor && state.getValue(BlockTrapDoor.HALF) == BlockTrapDoor.DoorHalf.TOP;
-            boolean open = block instanceof BlockFenceGate && state.getValue(BlockFenceGate.OPEN);
-            protocol = block instanceof BlockTrapDoor
-                    ? PlacementOrientationProtocol.trapdoor(protocol, facing.getIndex(), upper)
-                    : PlacementOrientationProtocol.encode(facing.getIndex(), upper || open ? 10 : 0);
+            if (facing == null) return controller.useBlock(player, world, pos, side, hit, hand);
+            boolean upper = block instanceof StairsBlock && state.get(StairsBlock.HALF) == StairsBlock.Half.TOP
+                    || block instanceof TrapdoorBlock && state.get(TrapdoorBlock.HALF) == TrapdoorBlock.Half.TOP;
+            boolean open = block instanceof FenceGateBlock && state.get(FenceGateBlock.OPEN);
+            protocol = block instanceof TrapdoorBlock
+                    ? PlacementOrientationProtocol.trapdoor(protocol, facing.getId(), upper)
+                    : PlacementOrientationProtocol.encode(facing.getId(), upper || open ? 10 : 0);
         }
         if (kisdetweaks$usingTick && kisdetweaks$orientation != null) protocol = kisdetweaks$orientation;
         hit = new Vec3d(pos.getX() + protocol, hit.y, hit.z);
-        EnumActionResult result = controller.processRightClickBlock(player, world, pos, side, hit, hand);
-        if (result == EnumActionResult.SUCCESS && kisdetweaks$orientation == null) kisdetweaks$orientation = protocol;
+        InteractionResult result = controller.useBlock(player, world, pos, side, hit, hand);
+        if (result == InteractionResult.SUCCESS && kisdetweaks$orientation == null) kisdetweaks$orientation = protocol;
         return result;
     }
 
     @Inject(method = "isFacingValidFor", at = @At("HEAD"), remap = false, cancellable = true, require = 0)
-    private static void kisdetweaks$allowComparatorFacing(EnumFacing facing, ItemStack stack,
+    private static void kisdetweaks$allowComparatorFacing(Direction facing, ItemStack stack,
             CallbackInfoReturnable<Boolean> cir) {
         if (kisdetweaks$fixComparator(stack)) cir.setReturnValue(facing.getAxis().isHorizontal());
     }
 
     @Redirect(method = "tryPlaceBlock", remap = false, require = 0,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/entity/EntityPlayerSP;getHorizontalFacing()Lnet/minecraft/util/EnumFacing;", remap = true))
-    private static EnumFacing kisdetweaks$comparatorBaseFacing(EntityPlayerSP player,
-            PlayerControllerMP controller, EntityPlayerSP placingPlayer, WorldClient world, BlockPos pos,
-            EnumFacing side, EnumFacing playerFacing, float yaw, Vec3d hit, EnumHand hand, HitPart hitPart,
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/entity/living/player/LocalClientPlayerEntity;getHorizontalFacing()Lnet/minecraft/util/math/Direction;", remap = true))
+    private static Direction kisdetweaks$comparatorBaseFacing(LocalClientPlayerEntity player,
+            ClientPlayerInteractionManager controller, LocalClientPlayerEntity placingPlayer, ClientWorld world, BlockPos pos,
+            Direction side, Direction playerFacing, float yaw, Vec3d hit, InteractionHand hand, HitPart hitPart,
             boolean firstClick) {
-        EnumFacing facing = player.getHorizontalFacing();
-        return kisdetweaks$fixComparator(placingPlayer.getHeldItem(hand)) ? facing.getOpposite() : facing;
+        Direction facing = player.getHorizontalFacing();
+        return kisdetweaks$fixComparator(placingPlayer.getItemInHand(hand)) ? facing.getOpposite() : facing;
     }
 
     @Unique
@@ -125,10 +124,10 @@ public abstract class MixinTweakerooPlacement {
     @Unique
     private static boolean kisdetweaks$supported(Block block) {
         // Only use encodings implemented by Carpet 1.12's alternativeBlockPlacement.
-        return block instanceof BlockObserver || block instanceof BlockPistonBase
-                || block instanceof BlockDispenser || block instanceof BlockGlazedTerracotta
-                || block instanceof BlockRedstoneDiode || block instanceof BlockTrapDoor
-                || block instanceof BlockStairs || block instanceof BlockFenceGate
-                || block instanceof BlockPumpkin;
+        return block instanceof ObserverBlock || block instanceof PistonBaseBlock
+                || block instanceof DispenserBlock || block instanceof GlazedTerracottaBlock
+                || block instanceof DiodeBlock || block instanceof TrapdoorBlock
+                || block instanceof StairsBlock || block instanceof FenceGateBlock
+                || block instanceof PumpkinBlock;
     }
 }

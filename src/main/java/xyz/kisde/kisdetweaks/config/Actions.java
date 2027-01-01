@@ -1,10 +1,10 @@
 package xyz.kisde.kisdetweaks.config;
 
-import fi.dy.masa.malilib.action.Action;
-import fi.dy.masa.malilib.action.ActionUtils;
-import fi.dy.masa.malilib.action.NamedAction;
-import fi.dy.masa.malilib.action.ParameterizedAction;
-import fi.dy.masa.malilib.listener.EventListener;
+import malilib.action.Action;
+import malilib.action.util.ActionUtils;
+import malilib.action.NamedAction;
+import malilib.action.ParameterizedAction;
+import malilib.listener.EventListener;
 import xyz.kisde.kisdetweaks.Reference;
 import xyz.kisde.kisdetweaks.gui.ConfigScreen;
 import xyz.kisde.kisdetweaks.util.AntiGhostBlock;

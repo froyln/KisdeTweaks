@@ -1,15 +1,15 @@
 package xyz.kisde.kisdetweaks.mixins.Fixes;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiButton;
-import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.gui.inventory.GuiContainer;
-import net.minecraft.client.gui.inventory.GuiContainerCreative;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.resources.I18n;
-import net.minecraft.inventory.Container;
-import net.minecraft.inventory.Slot;
+import net.minecraft.client.gui.GuiElement;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.inventory.menu.CreativeInventoryScreen;
+import net.minecraft.client.gui.screen.inventory.menu.InventoryMenuScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.resource.language.I18n;
+import net.minecraft.inventory.menu.InventoryMenu;
+import net.minecraft.inventory.slot.InventorySlot;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -28,48 +28,48 @@ import java.util.BitSet;
 import org.lwjgl.input.Mouse;
 import java.util.List;
 
-@Mixin(GuiContainer.class)
-public abstract class MixinInventoryTools extends GuiScreen implements xyz.kisde.kisdetweaks.gui.InventoryToolInput {
-    @Shadow protected int guiLeft;
-    @Shadow protected int guiTop;
-    @Shadow protected int xSize;
-    @Shadow protected int ySize;
-    @Shadow public Container inventorySlots;
+@Mixin(InventoryMenuScreen.class)
+public abstract class MixinInventoryTools extends Screen implements xyz.kisde.kisdetweaks.gui.InventoryToolInput {
+    @Shadow protected int x;
+    @Shadow protected int y;
+    @Shadow protected int backgroundWidth;
+    @Shadow protected int backgroundHeight;
+    @Shadow public InventoryMenu menu;
     @Unique private boolean kisdetweaks$lockDrag;
     @Unique private boolean kisdetweaks$lockValue;
     @Unique private final BitSet kisdetweaks$consumedButtons = new BitSet();
 
     @Unique private boolean kisdetweaks$showTools() {
         return Configs.Generic.INVENTORY_TOOLBAR.getBooleanValue()
-                && !((Object)this instanceof GuiContainerCreative) && InventoryManager.supported(inventorySlots);
+                && !((Object)this instanceof CreativeInventoryScreen) && InventoryManager.supported(menu);
     }
 
-    @Unique private List<GuiButton> kisdetweaks$buttons() {
-        return InventoryToolbar.layout(guiLeft,guiTop,xSize,ySize,width,height,
-                inventorySlots != mc.player.inventoryContainer, Configs.Generic.INVENTORY_BOTH_SIDES.getBooleanValue());
+    @Unique private List<ButtonWidget> kisdetweaks$buttons() {
+        return InventoryToolbar.layout(x,y,backgroundWidth,backgroundHeight,width,height,
+                menu != minecraft.player.playerMenu, Configs.Generic.INVENTORY_BOTH_SIDES.getBooleanValue());
     }
 
-    @Inject(method="drawScreen",at=@At("TAIL"))
+    @Inject(method="render",at=@At("TAIL"))
     private void kisdetweaks$drawButtons(int mouseX,int mouseY,float partial,CallbackInfo ci) {
         if (!kisdetweaks$showTools()) return;
         GlStateManager.disableLighting();
-        GlStateManager.disableDepth();
-        GuiButton hovered=null;
-        for (GuiButton button:kisdetweaks$buttons()) {
-            button.enabled = !InventoryManager.busy();
-            button.drawButton(mc,mouseX,mouseY,partial);
+        GlStateManager.disableDepthTest();
+        ButtonWidget hovered=null;
+        for (ButtonWidget button:kisdetweaks$buttons()) {
+            button.active = !InventoryManager.busy();
+            button.render(minecraft,mouseX,mouseY,partial);
             if (InventoryToolbar.contains(button,mouseX,mouseY)) hovered=button;
         }
         if (hovered!=null) {
             String action=new String[]{"sort","to_container","to_player","settings","columns","rows","sort","columns","rows"}[hovered.id];
-            String text=I18n.format("kisdetweaks.inventory.button."+action,
+            String text=I18n.translate("kisdetweaks.inventory.button."+action,
                     Hotkeys.INVENTORY_MOVE_ALL_MODIFIER.getKeyBind().getKeysDisplayString(),
                     Hotkeys.INVENTORY_HOTBAR_MODIFIER.getKeyBind().getKeysDisplayString(),
                     Hotkeys.INVENTORY_LOCK_MODIFIER.getKeyBind().getKeysDisplayString());
-            if (hovered.id==0 || hovered.id==6) text+="\n"+I18n.format("kisdetweaks.inventory.order",Configs.Generic.INVENTORY_SORT_ORDER.getValue().getDisplayName());
-            drawHoveringText(Arrays.asList(text.replace("\\n","\n").split("\n")),mouseX,mouseY);
+            if (hovered.id==0 || hovered.id==6) text+="\n"+I18n.translate("kisdetweaks.inventory.order",Configs.Generic.INVENTORY_SORT_ORDER.getValue().getDisplayName());
+            renderTooltip(Arrays.asList(text.replace("\\n","\n").split("\n")),mouseX,mouseY);
         }
-        GlStateManager.enableDepth();
+        GlStateManager.enableDepthTest();
     }
 
     @Inject(method="mouseClicked",at=@At("HEAD"),cancellable=true)
@@ -77,17 +77,17 @@ public abstract class MixinInventoryTools extends GuiScreen implements xyz.kisde
         kisdetweaks$consumedButtons.clear(mouseButton);
         if (mouseButton == 0) kisdetweaks$lockDrag = false;
         if (!kisdetweaks$showTools()) return;
-        for (GuiButton button:kisdetweaks$buttons()) {
+        for (ButtonWidget button:kisdetweaks$buttons()) {
             if (!InventoryToolbar.contains(button,mouseX,mouseY)) continue;
             ci.cancel();
             kisdetweaks$consumedButtons.set(mouseButton);
             if (mouseButton!=0 || InventoryManager.busy()) return;
-            if (!mc.player.inventory.getItemStack().isEmpty()) {
+            if (!minecraft.player.inventory.getCursorItem().isEmpty()) {
                 InventoryManager.message("Put the carried item down before using inventory buttons"); return;
             }
-            button.playPressSound(mc.getSoundHandler());
+            button.playClickSound(minecraft.getSoundManager());
             if (button.id==InventoryToolbar.SETTINGS) {
-                mc.displayGuiScreen(new InventoryToolsScreen((GuiScreen)(Object)this));
+                minecraft.openScreen(new InventoryToolsScreen((Screen)(Object)this));
             } else if (button.id==InventoryToolbar.TO_CONTAINER || button.id==InventoryToolbar.TO_PLAYER) {
                 InventoryManager.transfer(button.id==InventoryToolbar.TO_PLAYER,
                         Hotkeys.isInventoryModifierHeld(Hotkeys.INVENTORY_MOVE_ALL_MODIFIER)!=Configs.Generic.INVENTORY_MOVE_ALL.getBooleanValue(),
@@ -95,14 +95,14 @@ public abstract class MixinInventoryTools extends GuiScreen implements xyz.kisde
             } else {
                 InventoryManager.SortLayout layout=button.id==4 || button.id==7?InventoryManager.SortLayout.COLUMNS:
                         button.id==5 || button.id==8?InventoryManager.SortLayout.ROWS:InventoryManager.SortLayout.REGULAR;
-                InventoryManager.sortInventory(inventorySlots==mc.player.inventoryContainer || button.id>=6,layout);
+                InventoryManager.sortInventory(menu==minecraft.player.playerMenu || button.id>=6,layout);
             }
             return;
         }
         if (Hotkeys.isInventoryModifierHeld(Hotkeys.INVENTORY_LOCK_MODIFIER) && mouseButton==0 && !InventoryManager.busy()
-                && mc.player.inventory.getItemStack().isEmpty()) {
-            Slot slot=((GuiContainerAccessor)(Object)this).kisdetweaks$getSlotAtPosition(mouseX,mouseY);
-            if (slot!=null && slot.inventory==mc.player.inventory) {
+                && minecraft.player.inventory.getCursorItem().isEmpty()) {
+            InventorySlot slot=((GuiContainerAccessor)(Object)this).kisdetweaks$getSlotAtPosition(mouseX,mouseY);
+            if (slot!=null && slot.inventory==minecraft.player.inventory) {
                 kisdetweaks$consumedButtons.set(mouseButton);
                 kisdetweaks$lockDrag=true;
                 kisdetweaks$lockValue=!InventoryProfiles.locked(InventoryManager.playerIndex(slot));
@@ -123,15 +123,15 @@ public abstract class MixinInventoryTools extends GuiScreen implements xyz.kisde
         return ci.isCancelled();
     }
 
-    @Override public void handleMouseInput() throws java.io.IOException {
-        if (!kisdetweaks$cycleOrder()) super.handleMouseInput();
+    @Override public void handleMouse() {
+        if (!kisdetweaks$cycleOrder()) super.handleMouse();
     }
 
     @Unique private boolean kisdetweaks$cycleOrder() {
         int wheel=Mouse.getEventDWheel();
         if (wheel==0 || !kisdetweaks$showTools()) return false;
-        int x=Mouse.getEventX()*width/mc.displayWidth, y=height-Mouse.getEventY()*height/mc.displayHeight-1;
-        for (GuiButton button:kisdetweaks$buttons()) if ((button.id==0 || button.id==6) && InventoryToolbar.contains(button,x,y)) {
+        int x=Mouse.getEventX()*width/minecraft.width, y=height-Mouse.getEventY()*height/minecraft.height-1;
+        for (ButtonWidget button:kisdetweaks$buttons()) if ((button.id==0 || button.id==6) && InventoryToolbar.contains(button,x,y)) {
             InventoryManager.cycleSortOrder(wheel>0?-1:1);
             return true;
         }
@@ -148,26 +148,26 @@ public abstract class MixinInventoryTools extends GuiScreen implements xyz.kisde
         }
     }
 
-    @Inject(method="mouseClickMove",at=@At("HEAD"),cancellable=true)
+    @Inject(method="mouseDragged",at=@At("HEAD"),cancellable=true)
     private void kisdetweaks$dragButton(int x,int y,int button,long elapsed,CallbackInfo ci) {
         if (kisdetweaks$consumedButtons.get(button)) {
             ci.cancel();
             if (kisdetweaks$lockDrag) {
-                Slot slot=((GuiContainerAccessor)(Object)this).kisdetweaks$getSlotAtPosition(x,y);
-                if (slot!=null && slot.inventory==mc.player.inventory)
+                InventorySlot slot=((GuiContainerAccessor)(Object)this).kisdetweaks$getSlotAtPosition(x,y);
+                if (slot!=null && slot.inventory==minecraft.player.inventory)
                     InventoryProfiles.setLocked(InventoryManager.playerIndex(slot),kisdetweaks$lockValue);
             }
         }
     }
 
-    @Inject(method="drawSlot",at=@At("TAIL"))
-    private void kisdetweaks$lockedSlot(Slot slot, CallbackInfo ci) {
-        Minecraft mc=Minecraft.getMinecraft();
+    @Inject(method="renderSlot",at=@At("TAIL"))
+    private void kisdetweaks$lockedSlot(InventorySlot slot, CallbackInfo ci) {
+        Minecraft mc=Minecraft.getInstance();
         if(slot.inventory!=mc.player.inventory || !InventoryProfiles.locked(InventoryManager.playerIndex(slot))) return;
         GlStateManager.disableLighting();
-        int x=slot.xPos, y=slot.yPos, color=0xFFFFC040;
-        Gui.drawRect(x,y,x+16,y+1,color); Gui.drawRect(x,y+15,x+16,y+16,color);
-        Gui.drawRect(x,y,x+1,y+16,color); Gui.drawRect(x+15,y,x+16,y+16,color);
+        int x=slot.x, y=slot.y, color=0xFFFFC040;
+        GuiElement.fill(x,y,x+16,y+1,color); GuiElement.fill(x,y+15,x+16,y+16,color);
+        GuiElement.fill(x,y,x+1,y+16,color); GuiElement.fill(x+15,y,x+16,y+16,color);
         GlStateManager.enableLighting();
     }
 }

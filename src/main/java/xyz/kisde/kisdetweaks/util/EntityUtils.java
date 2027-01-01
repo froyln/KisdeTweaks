@@ -1,15 +1,15 @@
 package xyz.kisde.kisdetweaks.util;
 
-import fi.dy.masa.malilib.config.value.BlackWhiteList;
-import fi.dy.masa.malilib.util.restriction.UsageRestriction;
+import net.minecraft.entity.Entities;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityList;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.resource.Identifier;
 import xyz.kisde.kisdetweaks.config.Configs;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import malilib.config.value.BlackWhiteList;
+import malilib.util.restriction.UsageRestriction;
 
 public class EntityUtils {
     public static boolean checkEntityBlackList(String name) {
@@ -31,7 +31,7 @@ public class EntityUtils {
 
     public static String getEntityRegistryName(Class <? extends Entity > entity) {
         try {
-            return EntityList.REGISTRY.getNameForObject(entity).toString();
+            return Entities.REGISTRY.getKey(entity).toString();
         } catch (Exception e) {
             return "?";
         }
@@ -39,7 +39,7 @@ public class EntityUtils {
 
     public static Class <? extends Entity > getEntityByRegistryName(String name) {
         try {
-            return EntityList.REGISTRY.getObject(new ResourceLocation(name));
+            return Entities.REGISTRY.get(new Identifier(name));
         } catch (Exception e) {
             return null;
         }
@@ -48,7 +48,7 @@ public class EntityUtils {
     public static List<Class <? extends Entity>> getEntityList() {
         List<Class <? extends Entity>> entityList = new ArrayList<>();
 
-        for (Class <? extends Entity> entity : EntityList.REGISTRY) {
+        for (Class <? extends Entity> entity : Entities.REGISTRY) {
             entityList.add(entity);
         }
 

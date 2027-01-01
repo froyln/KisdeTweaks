@@ -67,7 +67,7 @@ Locks and gear templates are instance-local in `minecraft/config/kisdetweaks-inv
 
 ### Command suggestion matching and NBT
 
-**Command Completion Popup** includes matching and ranking inspired by [Suggestion Tweaker](https://modrinth.com/mod/suggestion-tweaker), plus tag/type hints inspired by [NBT Autocomplete](https://modrinth.com/mod/nbt-autocomplete). These features are implemented for Minecraft 1.12.2/LiteLoader; neither mod is required.
+**Command Completion Popup** includes matching and ranking inspired by [Suggestion Tweaker](https://modrinth.com/mod/suggestion-tweaker), plus tag/type hints inspired by [NBT Autocomplete](https://modrinth.com/mod/nbt-autocomplete). These features are implemented for Minecraft 1.12.2; neither mod is required.
 
 Under **Generic**, **Command Suggestion Matching** chooses Strict (prefix and word boundaries), Slightly Loose (substring), Loose (ordered words separated by underscores, the default), or Very Loose (ordered letters). Closer matches appear first, then alphabetical order. **Case Sensitive Command Suggestions** defaults off; **Hidden Suggestion Prefix** defaults empty and can hide names or path segments starting with a chosen prefix. Broader modes request candidates for the current argument and filter locally, then also query the typed prefix to include context-sensitive server results such as Carpet rules. Servers still control permissions and which candidates they return; custom server completers may return fewer candidates for an empty argument.
 
@@ -93,13 +93,13 @@ Native polling requires Linux/X11, XInput2, and Minecraft's existing JNA library
 
 ### Litematica Queued Nearby Rebuilds
 
-Find this option in KisdeTweaks under **Optimizations**. It is on by default for new configurations. Litematica 0.31.4 for LiteLoader normally rebuilds nearby schematic chunks during terrain setup. This option routes ordinary nearby rebuilds through Litematica's existing queue when the dispatcher has background workers. When the rebuild backlog reaches its limit, deferred chunks stay dirty for retry on a later frame. Explicit immediate updates still run immediately.
+Find this option in KisdeTweaks under **Optimizations**. It is on by default for new configurations. Litematica normally rebuilds nearby schematic chunks during terrain setup. This option routes ordinary nearby rebuilds through Litematica's existing queue when the dispatcher has background workers. When the rebuild backlog reaches its limit, deferred chunks stay dirty for retry on a later frame. Explicit immediate updates still run immediately.
 
 This targets frame spikes during schematic rebuilds. Nearby chunks may take longer to refresh while background work is queued.
 
 The **Optimizations** tab has a **Litematica Optimizations** master switch. It defaults on so your individual settings still apply. Turning it off preserves those settings and restores Litematica's normal behavior. If the worker settings change, the schematic renderer reloads once the old dispatcher finishes its queued work. Already compacted schematics keep their in-memory backing until reloaded, saved, or copied.
 
-The tab also has these controls for Litematica 0.31.4. Guide options default on in new configurations. Existing saved values still apply.
+The tab also has these controls for Litematica. Guide options default on in new configurations. Existing saved values still apply.
 
 - **Build Threads** limits Litematica's existing workers within its automatic CPU and memory cap. Use `0` for automatic, `-1` for render-thread processing, or a positive limit, including one. With nearby rebuilds or smooth movement enabled, automatic mode can use one background worker on systems where Litematica usually starts none. Worker changes take effect after queued builds and uploads finish, then the schematic renderer reloads automatically.
 - **Placement Budget** caps queued schematic-column unload and rebuild work per tick. **Adaptive Placement Budget** adjusts that cap using the slowest of the last four frames and measures from the start of queue work. An individual column can still exceed the budget.

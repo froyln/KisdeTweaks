@@ -1,12 +1,12 @@
 package xyz.kisde.kisdetweaks.mixins.Disables.disableVignette;
 
-import net.minecraft.client.gui.GuiIngame;
+import net.minecraft.client.gui.GameGui;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import xyz.kisde.kisdetweaks.config.DisableToggle;
 
-@Mixin(GuiIngame.class)
+@Mixin(GameGui.class)
 public abstract class MixinGuiIngame {
     @ModifyVariable(
             method = "renderVignette",

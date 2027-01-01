@@ -1,13 +1,13 @@
 package xyz.kisde.kisdetweaks.util;
 
-import fi.dy.masa.malilib.overlay.message.MessageUtils;
+import malilib.overlay.message.MessageUtils;
+import net.minecraft.block.Blocks;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.network.NetHandlerPlayClient;
-import net.minecraft.init.Blocks;
-import net.minecraft.inventory.ClickType;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
+import net.minecraft.inventory.menu.ActionType;
 import net.minecraft.item.ItemStack;
-import net.minecraft.network.play.client.CPacketClickWindow;
+import net.minecraft.network.packet.c2s.play.InventoryMenuClickSlotC2SPacket;
 import xyz.kisde.kisdetweaks.config.Configs;
 
 public class RefreshInventory {
@@ -31,20 +31,20 @@ public class RefreshInventory {
     }
 
     private static void refresh() {
-        Minecraft minecraft = Minecraft.getMinecraft();
-        EntityPlayerSP playerSP = minecraft.player;
-        NetHandlerPlayClient client = minecraft.getConnection();
+        Minecraft minecraft = Minecraft.getInstance();
+        LocalClientPlayerEntity playerSP = minecraft.player;
+        ClientPlayNetworkHandler client = minecraft.getNetworkHandler();
 
         if (client != null && playerSP != null) {
             ItemStack itemStack = new ItemStack(Blocks.BARRIER);
-            itemStack.getOrCreateSubCompound("resync").setDouble("resync", Double.NaN);
-            client.sendPacket(new CPacketClickWindow(
-                    playerSP.inventoryContainer.windowId,
+            itemStack.getOrCreateNbt("resync").putDouble("resync", Double.NaN);
+            client.sendPacket(new InventoryMenuClickSlotC2SPacket(
+                    playerSP.playerMenu.networkId,
                     -999,
                     2,
-                    ClickType.QUICK_MOVE,
+                    ActionType.QUICK_MOVE,
                     itemStack,
-                    playerSP.inventoryContainer.getNextTransactionID(playerSP.inventory)
+                    playerSP.playerMenu.nextInteractionId(playerSP.inventory)
             ));
         }
     }

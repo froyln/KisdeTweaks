@@ -17,7 +17,7 @@ import xyz.kisde.kisdetweaks.util.SchematicBuildRecovery;
 import xyz.kisde.kisdetweaks.util.SchematicWorkerLifecycle;
 
 @Pseudo
-@Mixin(targets = "fi.dy.masa.litematica.render.schematic.ChunkRenderWorkerLitematica", remap = false)
+@Mixin(targets = "litematica.render.schematic.ChunkRenderWorkerLitematica", remap = false)
 public abstract class MixinLitematicaWorkerRecovery {
     @Inject(method = {"processTask", "run"}, at = @At("RETURN"), remap = false, require = 0)
     private void kisdetweaks$releaseWorkerTask(CallbackInfo ci) {
@@ -25,7 +25,7 @@ public abstract class MixinLitematicaWorkerRecovery {
     }
 
     @Redirect(method = "processTask", at = @At(value = "INVOKE",
-            target = "Lfi/dy/masa/litematica/render/schematic/RenderChunkSchematicVbo;rebuildChunk(FFFLfi/dy/masa/litematica/render/schematic/ChunkCompileTaskGeneratorSchematic;)V"),
+            target = "Llitematica/render/schematic/RenderChunkSchematicVbo;rebuildChunk(FFFLlitematica/render/schematic/ChunkCompileTaskGeneratorSchematic;)V"),
             remap = false, require = 0)
     private void kisdetweaks$recoverBuild(@Coerce Object chunk, float x, float y, float z, @Coerce Object task) {
         SchematicBuildRecovery.rebuild(chunk, x, y, z, task);

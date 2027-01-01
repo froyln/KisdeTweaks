@@ -8,10 +8,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.zip.GZIPInputStream;
-import fi.dy.masa.malilib.overlay.message.MessageDispatcher;
-import fi.dy.masa.malilib.util.nbt.NbtUtils;
-import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.nbt.NBTTagCompound;
+import malilib.overlay.message.MessageDispatcher;
+import malilib.util.nbt.NbtUtils;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtIo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
@@ -23,26 +23,18 @@ import xyz.kisde.kisdetweaks.util.SchematicNbtBudget;
 import xyz.kisde.kisdetweaks.util.StreamedSchematicStorage;
 
 @Pseudo
-@Mixin(targets = "fi.dy.masa.litematica.schematic.SchematicType", remap = false)
+@Mixin(targets = "litematica.schematic.SchematicType", remap = false)
 public abstract class MixinLitematicaStreamedLoad {
-    @Redirect(method = "tryCreateSchematicFrom(Ljava/nio/file/Path;)Lfi/dy/masa/litematica/schematic/ISchematic;",
+    @Redirect(method = "tryCreateSchematicFrom(Ljava/nio/file/Path;)Llitematica/schematic/ISchematic;",
             at = @At(value = "INVOKE",
-                    target = "Lfi/dy/masa/malilib/util/nbt/NbtUtils;readNbtFromFile(Ljava/nio/file/Path;)Lfy;"),
+                    target = "Lmalilib/util/nbt/NbtUtils;readNbtFromFile(Ljava/nio/file/Path;)Lnet/minecraft/nbt/NbtCompound;"),
             remap = false, require = 0)
-    private static NBTTagCompound kisdetweaks$readNativeSchematic(Path path) {
-        return kisdetweaks$readStreamed(path);
-    }
-
-    @Redirect(method = "tryCreateSchematicFrom(Ljava/nio/file/Path;)Lfi/dy/masa/litematica/schematic/ISchematic;",
-            at = @At(value = "INVOKE",
-                    target = "Lfi/dy/masa/malilib/util/nbt/NbtUtils;readNbtFromFile(Ljava/nio/file/Path;)Lnet/minecraft/nbt/NBTTagCompound;"),
-            remap = false, require = 0)
-    private static NBTTagCompound kisdetweaks$readNativeSchematicDev(Path path) {
+    private static NbtCompound kisdetweaks$readNativeSchematic(Path path) {
         return kisdetweaks$readStreamed(path);
     }
 
     @Unique
-    private static NBTTagCompound kisdetweaks$readStreamed(Path path) {
+    private static NbtCompound kisdetweaks$readStreamed(Path path) {
         String filename = path.getFileName() == null ? "" : path.getFileName().toString().toLowerCase(Locale.ROOT);
         boolean nativeFile = filename.endsWith(".litematic");
         boolean compact = nativeFile && Optimizations.isEnabled(Optimizations.LITEMATICA_COMPACT_STORAGE);
@@ -56,7 +48,7 @@ public abstract class MixinLitematicaStreamedLoad {
         try (BufferedInputStream file = new BufferedInputStream(Files.newInputStream(path));
              DataInputStream data = new DataInputStream(new BufferedInputStream(new GZIPInputStream(file)))) {
             SchematicNbtBudget tracker = new SchematicNbtBudget(budget, stream);
-            NBTTagCompound tag = CompressedStreamTools.read((DataInput) data, tracker);
+            NbtCompound tag = NbtIo.read((DataInput) data, tracker);
             if (filename.endsWith(".schem")) {
                 tracker.checkSpongeConversion(tag, Optimizations.isEnabled(Optimizations.LITEMATICA_COMPACT_STORAGE));
             } else if (filename.endsWith(".schematic")) {
@@ -74,7 +66,7 @@ public abstract class MixinLitematicaStreamedLoad {
     @Unique
     private static boolean kisdetweaks$canStream() {
         try {
-            Class<?> bitArray = Class.forName("fi.dy.masa.litematica.schematic.container.LitematicaBitArray", false,
+            Class<?> bitArray = Class.forName("litematica.schematic.container.LitematicaBitArray", false,
                     StreamedSchematicStorage.class.getClassLoader());
             return StreamedSchematicStorage.Consumer.class.isAssignableFrom(bitArray);
         } catch (ClassNotFoundException | LinkageError e) {

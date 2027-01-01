@@ -1,14 +1,14 @@
 package xyz.kisde.kisdetweaks.util.autoInventoryProcess;
 
-import fi.dy.masa.malilib.config.value.BlackWhiteList;
-import fi.dy.masa.malilib.util.restriction.UsageRestriction;
+import malilib.config.value.BlackWhiteList;
+import malilib.util.restriction.UsageRestriction;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.gui.inventory.GuiContainer;
-import net.minecraft.inventory.ClickType;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.gui.screen.inventory.menu.InventoryMenuScreen;
+import net.minecraft.inventory.menu.ActionType;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.NonNullList;
+import net.minecraft.util.DefaultedList;
 import xyz.kisde.kisdetweaks.config.Configs;
 import xyz.kisde.kisdetweaks.util.InventoryProfiles;
 
@@ -19,26 +19,26 @@ public class DropPlayerInventory {
         itemDropList.setListContents(list);
     }
     public static void dropInventory() {
-        Minecraft mc = Minecraft.getMinecraft();
-        EntityPlayerSP playerSP = mc.player;
+        Minecraft mc = Minecraft.getInstance();
+        LocalClientPlayerEntity playerSP = mc.player;
 
-        if (playerSP == null || mc.playerController == null || mc.currentScreen instanceof GuiContainer
-                || playerSP.openContainer != playerSP.inventoryContainer) {
+        if (playerSP == null || mc.interactionManager == null || mc.screen instanceof InventoryMenuScreen
+                || playerSP.menu != playerSP.playerMenu) {
             return;
         }
 
-        NonNullList<ItemStack> invList = playerSP.inventory.mainInventory;
+        DefaultedList<ItemStack> invList = playerSP.inventory.items;
 
         //hot bar part, but why its id is 36~45?
         for (int i = 0; i < 9; i++) {
             if (!InventoryProfiles.locked(i) && itemDropList.isAllowed(invList.get(i).getItem()) && !invList.get(i).isEmpty()) {
-                mc.playerController.windowClick(playerSP.inventoryContainer.windowId, i + 36, 1, ClickType.THROW, playerSP);
+                mc.interactionManager.clickSlot(playerSP.playerMenu.networkId, i + 36, 1, ActionType.THROW, playerSP);
             }
         }
         //backpack part
         for (int i = 9; i < invList.size(); i++) {
             if (!InventoryProfiles.locked(i) && itemDropList.isAllowed(invList.get(i).getItem()) && !invList.get(i).isEmpty()) {
-                mc.playerController.windowClick(playerSP.inventoryContainer.windowId, i, 1, ClickType.THROW, playerSP);
+                mc.interactionManager.clickSlot(playerSP.playerMenu.networkId, i, 1, ActionType.THROW, playerSP);
             }
         }
     }

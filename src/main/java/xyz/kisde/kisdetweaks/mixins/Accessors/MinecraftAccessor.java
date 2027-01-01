@@ -8,15 +8,15 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(Minecraft.class)
 public interface MinecraftAccessor {
-    @Accessor("renderViewEntity")
+    @Accessor("camera")
     Entity kisdetweaks$getRenderViewEntity();
 
-    @Accessor("renderViewEntity")
+    @Accessor("camera")
     void kisdetweaks$setRenderViewEntity(Entity entity);
 
     @Invoker
-    void invokeClickMouse();
+    void invokeDoAttack();
 
     @Invoker
-    void invokeRightClickMouse();
+    void invokeDoUse();
 }

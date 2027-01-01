@@ -1,8 +1,5 @@
 package xyz.kisde.kisdetweaks.util;
 
-import fi.dy.masa.malilib.overlay.message.MessageDispatcher;
-import fi.dy.masa.malilib.config.option.BooleanAndDoubleConfig;
-import fi.dy.masa.malilib.util.position.LayerRange;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -12,11 +9,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Collections;
 import java.util.function.Predicate;
+import malilib.config.option.BooleanAndDoubleConfig;
+import malilib.overlay.message.MessageDispatcher;
+import malilib.util.position.LayerRange;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.WorldClient;
+import net.minecraft.client.render.world.RenderChunk;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import java.util.Set;
-import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
@@ -53,7 +53,7 @@ public final class SchematicCompletePreviewCache {
     public static SchematicPreviewRange currentRange() {
         try {
             if (findLayerRange == null) {
-                findLayerRange = Class.forName("fi.dy.masa.litematica.data.DataManager").getMethod("getRenderLayerRange");
+                findLayerRange = Class.forName("litematica.data.DataManager").getMethod("getRenderLayerRange");
             }
             return SchematicPreviewRange.snapshot((LayerRange) findLayerRange.invoke(null));
         } catch (ReflectiveOperationException | LinkageError e) {
@@ -71,7 +71,7 @@ public final class SchematicCompletePreviewCache {
 
         try {
             if (findManager == null) {
-                Class<?> owner = Class.forName("fi.dy.masa.litematica.data.DataManager");
+                Class<?> owner = Class.forName("litematica.data.DataManager");
                 findManager = owner.getMethod("getSchematicPlacementManager");
             }
             Object manager = findManager.invoke(null);
@@ -82,7 +82,7 @@ public final class SchematicCompletePreviewCache {
                 return;
             }
             if (translucentSetting == null) {
-                Class<?> visuals = Class.forName("fi.dy.masa.litematica.config.Configs$Visuals");
+                Class<?> visuals = Class.forName("litematica.config.Configs$Visuals");
                 translucentSetting = (BooleanAndDoubleConfig) visuals.getField("TRANSLUCENT_SCHEMATIC_RENDERING").get(null);
             }
             boolean currentTranslucent = translucentSetting.getBooleanValue();
@@ -97,10 +97,10 @@ public final class SchematicCompletePreviewCache {
 
             SchematicPlacementMotionSource source = (SchematicPlacementMotionSource) manager;
             SchematicPlacementMotionSource.Origin selectedOrigin = (SchematicPlacementMotionSource.Origin) selected;
-            Set<ChunkPos> columns = selectedOrigin.getTouchedChunks();
-            Entity camera = Minecraft.getMinecraft().getRenderViewEntity();
-            BlockPos viewOrigin = camera == null ? selectedOrigin.getOrigin()
-                    : new BlockPos(camera.posX, camera.posY, camera.posZ);
+            Set<ChunkPos> columns = selectedOrigin.kisdetweaks$touchedChunks();
+            Entity camera = Minecraft.getInstance().getCamera();
+            BlockPos viewOrigin = camera == null ? selectedOrigin.kisdetweaks$origin()
+                    : new BlockPos(camera.x, camera.y, camera.z);
             ChunkPos cameraColumn = new ChunkPos(viewOrigin);
             if (!cameraColumn.equals(candidateCenter)) {
                 candidateCenter = cameraColumn;
@@ -108,13 +108,13 @@ public final class SchematicCompletePreviewCache {
             }
             VISIBLE.clear();
             for (RenderChunk chunk : visible) {
-                BlockPos origin = chunk.getPosition();
+                BlockPos origin = chunk.getOrigin();
                 if (range.intersectsSection(origin) && columns.contains(new ChunkPos(origin))
                         && source.kisdetweaks$isTouchedSection(origin)) {
-                    VISIBLE.add(origin.toImmutable());
+                    VISIBLE.add(origin.immutable());
                 }
             }
-            Predicate<BlockPos> liveReady = origin -> schematic.isBlockLoaded(origin, false)
+            Predicate<BlockPos> liveReady = origin -> schematic.isChunkLoaded(origin, false)
                     && !source.kisdetweaks$isColumnPending(new ChunkPos(origin));
             Predicate<BlockPos> eligible = origin -> range.intersectsSection(origin)
                     && (!scratchUnavailable || liveReady.test(origin));
@@ -141,7 +141,7 @@ public final class SchematicCompletePreviewCache {
                             try {
                                 ChunkPos column = new ChunkPos(buildingOrigin);
                                 if (scratch == null || !scratch.isCenteredAt(column)) {
-                                    scratch = new SchematicPreviewWorld((WorldClient) schematic, selected, columns, column);
+                                    scratch = new SchematicPreviewWorld((ClientWorld) schematic, selected, columns, column);
                                 }
                                 modelWorld = scratch.advance();
                                 if (modelWorld == null) return;
@@ -163,11 +163,11 @@ public final class SchematicCompletePreviewCache {
                     disableScratch(e);
                     return;
                 }
-                BlockPos fallback = selectedOrigin.getOrigin();
+                BlockPos fallback = selectedOrigin.kisdetweaks$origin();
                 List<SchematicMovingMesh.Part> parts = build.upload(
-                        camera == null ? fallback.getX() : camera.posX,
-                        camera == null ? fallback.getY() : camera.posY,
-                        camera == null ? fallback.getZ() : camera.posZ);
+                        camera == null ? fallback.getX() : camera.x,
+                        camera == null ? fallback.getY() : camera.y,
+                        camera == null ? fallback.getZ() : camera.z);
                 if (parts == null) {
                     rejectedOrigin = buildingOrigin;
                     build = null;
@@ -272,7 +272,7 @@ public final class SchematicCompletePreviewCache {
         }
 
         private void close() {
-            parts.forEach(part -> part.buffer.deleteGlBuffers());
+            parts.forEach(part -> part.buffer.delete());
         }
     }
 
@@ -296,7 +296,7 @@ public final class SchematicCompletePreviewCache {
         BlockPos nearest = null;
         for (BlockPos origin : candidates) {
             if (completed.contains(origin)) continue;
-            double distance = origin.distanceSq(camera);
+            double distance = origin.squaredDistanceTo(camera);
             if (distance < nearestDistance && loaded.test(origin)) {
                 nearestDistance = distance;
                 nearest = origin;

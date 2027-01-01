@@ -6,9 +6,9 @@ import java.lang.invoke.MethodType;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Supplier;
-import fi.dy.masa.malilib.overlay.message.MessageDispatcher;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagLongArray;
+import malilib.overlay.message.MessageDispatcher;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtLongArray;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
@@ -19,18 +19,18 @@ import xyz.kisde.kisdetweaks.util.StreamedSchematicSave;
 import xyz.kisde.kisdetweaks.util.StreamedSchematicStorage;
 
 @Pseudo
-@Mixin(targets = "fi.dy.masa.litematica.schematic.LitematicaSchematic", remap = false)
-public abstract class MixinLitematicaStreamedSave implements Supplier<NBTTagCompound> {
-    @Shadow(remap = false) public abstract NBTTagCompound toTag();
+@Mixin(targets = "litematica.schematic.LitematicaSchematic", remap = false)
+public abstract class MixinLitematicaStreamedSave implements Supplier<NbtCompound> {
+    @Shadow(remap = false) public abstract NbtCompound toTag();
 
     @Override
-    public NBTTagCompound get() {
+    public NbtCompound get() {
         return toTag();
     }
 
     public boolean writeToFile(Path path, boolean overwrite) {
         if (!Optimizations.isEnabled(Optimizations.LITEMATICA_COMPACT_STORAGE)
-                || !StreamedSchematicStorage.Writer.class.isAssignableFrom(NBTTagLongArray.class)
+                || !StreamedSchematicStorage.Writer.class.isAssignableFrom(NbtLongArray.class)
                 || Files.isSymbolicLink(path)) return kisdetweaks$writeUpstream(path, overwrite);
 
         if (!overwrite && Files.exists(path)) {

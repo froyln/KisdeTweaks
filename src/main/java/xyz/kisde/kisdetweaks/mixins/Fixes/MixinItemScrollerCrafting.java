@@ -1,10 +1,10 @@
 package xyz.kisde.kisdetweaks.mixins.Fixes;
 
-import fi.dy.masa.malilib.util.data.IntRange;
+import malilib.util.data.IntRange;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.inventory.GuiContainer;
-import net.minecraft.client.gui.inventory.GuiInventory;
-import net.minecraft.inventory.Slot;
+import net.minecraft.client.gui.screen.inventory.menu.InventoryMenuScreen;
+import net.minecraft.client.gui.screen.inventory.menu.SurvivalInventoryScreen;
+import net.minecraft.inventory.slot.InventorySlot;
 import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -23,7 +23,7 @@ import xyz.kisde.kisdetweaks.util.StoredCraftingRecipe;
 @Mixin(targets = "fi.dy.masa.itemscroller.util.InventoryUtils", remap = false)
 public abstract class MixinItemScrollerCrafting {
     @Inject(method = "tryClearCursor", at = @At("HEAD"), cancellable = true, require = 0)
-    private static void kisdetweaks$fixTryClearCursor(GuiContainer gui, Minecraft mc, CallbackInfo ci) {
+    private static void kisdetweaks$fixTryClearCursor(InventoryMenuScreen gui, Minecraft mc, CallbackInfo ci) {
         if (Configs.Fixes.ITEM_SCROLLER_MASS_CRAFTING_FIX.getBooleanValue()) {
             ItemScrollerMassCrafting.clearCursor(gui, mc);
             ci.cancel();
@@ -32,37 +32,37 @@ public abstract class MixinItemScrollerCrafting {
 
     @Inject(method = "tryMoveItemsToCraftingGridSlots", at = @At("HEAD"), cancellable = true, require = 0)
     private static void kisdetweaks$safeTryMoveItemsToCraftingGridSlots(@Coerce Object recipe,
-            Slot output, GuiContainer gui, boolean fillStacks, CallbackInfoReturnable<Boolean> cir) {
+            InventorySlot output, InventoryMenuScreen gui, boolean fillStacks, CallbackInfoReturnable<Boolean> cir) {
         if (Configs.Fixes.ITEM_SCROLLER_MASS_CRAFTING_FIX.getBooleanValue()) {
             boolean ready = ItemScrollerMassCrafting.tryMoveItemsToCraftingGridSlots(
-                    (StoredCraftingRecipe) recipe, output, gui, fillStacks, false, Minecraft.getMinecraft());
+                    (StoredCraftingRecipe) recipe, output, gui, fillStacks, false, Minecraft.getInstance());
             cir.setReturnValue(ready);
         }
     }
 
     @Inject(method = "dropStacksWhileHasItem", at = @At("HEAD"), cancellable = true, require = 0)
-    private static void kisdetweaks$safeDropStacksWhileHasItem(GuiContainer gui, int slotNum,
+    private static void kisdetweaks$safeDropStacksWhileHasItem(InventoryMenuScreen gui, int slotNum,
             ItemStack stackReference, CallbackInfo ci) {
         if (Configs.Fixes.ITEM_SCROLLER_MASS_CRAFTING_FIX.getBooleanValue()
-                && ItemScrollerMassCrafting.dropStacksWhileHasItem(gui, slotNum, stackReference, Minecraft.getMinecraft())) {
+                && ItemScrollerMassCrafting.dropStacksWhileHasItem(gui, slotNum, stackReference, Minecraft.getInstance())) {
             ci.cancel();
         }
     }
 
     @Inject(method = "craftAsManyItemsAsPossible", at = @At("HEAD"), cancellable = true, require = 0)
     private static void kisdetweaks$safeCraftAsManyItemsAsPossible(@Coerce Object recipe,
-            Slot output, GuiContainer gui, CallbackInfo ci) {
+            InventorySlot output, InventoryMenuScreen gui, CallbackInfo ci) {
         if (Configs.Fixes.ITEM_SCROLLER_MASS_CRAFTING_FIX.getBooleanValue()
                 && ItemScrollerMassCrafting.craftAsManyItemsAsPossible(
-                        (StoredCraftingRecipe) recipe, output, gui, Minecraft.getMinecraft())) {
+                        (StoredCraftingRecipe) recipe, output, gui, Minecraft.getInstance())) {
             ci.cancel();
         }
     }
 
     @Inject(method = "handleRecipeClick", require = 0, cancellable = true,
             at = @At(value = "INVOKE",
-                    target = "Lfi/dy/masa/itemscroller/recipes/CraftingHandler;getFirstCraftingOutputSlotForGui(Lbmg;)Lagr;"))
-    private static void kisdetweaks$safeHandleRecipeRightClick(GuiContainer gui, Minecraft mc,
+                    target = "Lfi/dy/masa/itemscroller/recipes/CraftingHandler;getFirstCraftingOutputSlotForGui(Lnet/minecraft/client/gui/screen/inventory/menu/InventoryMenuScreen;)Lnet/minecraft/inventory/slot/InventorySlot;"))
+    private static void kisdetweaks$safeHandleRecipeRightClick(InventoryMenuScreen gui, Minecraft mc,
             @Coerce Object recipes, int index, boolean isLeftClick, boolean isRightClick,
             boolean isMiddleClick, boolean isShiftDown, CallbackInfo ci) {
         if (Configs.Fixes.ITEM_SCROLLER_MASS_CRAFTING_FIX.getBooleanValue()
@@ -74,29 +74,29 @@ public abstract class MixinItemScrollerCrafting {
     @Redirect(method = "tryMoveItemsToCraftingGridSlots", require = 0, at = @At(value = "INVOKE",
             target = "Lfi/dy/masa/itemscroller/recipes/CraftingRecipe;getRecipeLength()I"))
     private static int kisdetweaks$inventoryRecipeLength(@Coerce Object recipe, @Coerce Object original,
-            Slot output, GuiContainer gui, boolean fillStacks) {
+            InventorySlot output, InventoryMenuScreen gui, boolean fillStacks) {
         return kisdetweaks$ingredients(recipe, gui).length;
     }
 
     @Redirect(method = "tryMoveItemsToCraftingGridSlots", require = 0, at = @At(value = "INVOKE",
-            target = "Lfi/dy/masa/itemscroller/recipes/CraftingRecipe;getRecipeItems()[Laip;"))
+            target = "Lfi/dy/masa/itemscroller/recipes/CraftingRecipe;getRecipeItems()[Lnet/minecraft/item/ItemStack;"))
     private static ItemStack[] kisdetweaks$inventoryRecipeItems(@Coerce Object recipe, @Coerce Object original,
-            Slot output, GuiContainer gui, boolean fillStacks) {
+            InventorySlot output, InventoryMenuScreen gui, boolean fillStacks) {
         return kisdetweaks$ingredients(recipe, gui);
     }
 
     @Redirect(method = "clearCraftingGridOfItems", require = 0, at = @At(value = "INVOKE",
-            target = "Lfi/dy/masa/itemscroller/recipes/CraftingRecipe;getRecipeItems()[Laip;"))
+            target = "Lfi/dy/masa/itemscroller/recipes/CraftingRecipe;getRecipeItems()[Lnet/minecraft/item/ItemStack;"))
     private static ItemStack[] kisdetweaks$keepMatchingIngredients(@Coerce Object recipe, @Coerce Object original,
-            GuiContainer gui, IntRange range, boolean keepMatching) {
+            InventoryMenuScreen gui, IntRange range, boolean keepMatching) {
         return kisdetweaks$ingredients(recipe, gui);
     }
 
     @Unique
-    private static ItemStack[] kisdetweaks$ingredients(Object recipe, GuiContainer gui) {
+    private static ItemStack[] kisdetweaks$ingredients(Object recipe, InventoryMenuScreen gui) {
         StoredCraftingRecipe stored = (StoredCraftingRecipe) recipe;
-        return Configs.Fixes.ITEM_SCROLLER_CRAFTING_FIX.getBooleanValue() && gui instanceof GuiInventory
-                ? stored.getInventoryRecipeItems(Minecraft.getMinecraft().world)
+        return Configs.Fixes.ITEM_SCROLLER_CRAFTING_FIX.getBooleanValue() && gui instanceof SurvivalInventoryScreen
+                ? stored.getInventoryRecipeItems(Minecraft.getInstance().world)
                 : stored.getRecipeItems();
     }
 }

@@ -1,26 +1,26 @@
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.init.Blocks;
-import net.minecraft.init.Bootstrap;
-import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.Bootstrap;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.render.block.BlockLayer;
+import net.minecraft.client.render.vertex.BufferBuilder;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.WorldView;
 import xyz.kisde.kisdetweaks.util.CompleteSchematicSection;
 
 public class CompleteSchematicSectionTest {
     public static void main(String[] args) throws Exception {
-        Bootstrap.register();
+        Bootstrap.init();
         BlockPos sectionOrigin = new BlockPos(-32, 64, 16);
         BlockPos matchingWorldBlock = sectionOrigin;
         BlockPos second = sectionOrigin.add(1, 0, 0);
-        IBlockAccess schematic = (IBlockAccess) Proxy.newProxyInstance(
-                IBlockAccess.class.getClassLoader(), new Class<?>[]{IBlockAccess.class}, (proxy, method, values) -> {
+        WorldView schematic = (WorldView) Proxy.newProxyInstance(
+                WorldView.class.getClassLoader(), new Class<?>[]{WorldView.class}, (proxy, method, values) -> {
                     if (method.getName().equals("getBlockState")) {
                         BlockPos pos = (BlockPos) values[0];
                         return pos.equals(matchingWorldBlock) || pos.equals(second)
-                                ? Blocks.STONE.getDefaultState() : Blocks.AIR.getDefaultState();
+                                ? Blocks.STONE.defaultState() : Blocks.AIR.defaultState();
                     }
                     throw new AssertionError(method);
                 });
@@ -28,7 +28,7 @@ public class CompleteSchematicSectionTest {
         CompleteSchematicSection section = new CompleteSchematicSection(sectionOrigin, schematic, pos -> true,
                 (state, pos, access, buffer) -> {
                     assert access == schematic;
-                    drawn.add(pos.toImmutable());
+                    drawn.add(pos.immutable());
                     quad(buffer, pos);
                     return true;
                 }, 224, false);
@@ -50,16 +50,16 @@ public class CompleteSchematicSectionTest {
         layers.setAccessible(true);
         BufferBuilder[] opaqueLayers = (BufferBuilder[]) layers.get(section);
         BufferBuilder[] translucentLayers = (BufferBuilder[]) layers.get(overBudget);
-        assert opaqueLayers[BlockRenderLayer.SOLID.ordinal()] != null;
-        assert translucentLayers[BlockRenderLayer.SOLID.ordinal()] == null;
-        assert translucentLayers[BlockRenderLayer.TRANSLUCENT.ordinal()] != null;
+        assert opaqueLayers[BlockLayer.SOLID.ordinal()] != null;
+        assert translucentLayers[BlockLayer.SOLID.ordinal()] == null;
+        assert translucentLayers[BlockLayer.TRANSLUCENT.ordinal()] != null;
         assert overBudget.upload(0, 0, 0) == null;
     }
 
     private static void quad(BufferBuilder buffer, BlockPos pos) {
         for (int i = 0; i < 4; i++) {
-            buffer.pos(pos.getX() + (i & 1), pos.getY(), pos.getZ() + (i >> 1))
-                    .color(255, 255, 255, 255).tex(0.0, 0.0).lightmap(0, 0).endVertex();
+            buffer.vertex(pos.getX() + (i & 1), pos.getY(), pos.getZ() + (i >> 1))
+                    .color(255, 255, 255, 255).texture(0.0, 0.0).texture(0, 0).nextVertex();
         }
     }
 }

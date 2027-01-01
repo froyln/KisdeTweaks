@@ -3,8 +3,8 @@ package xyz.kisde.kisdetweaks.util;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import net.minecraft.client.renderer.vertex.VertexBuffer;
-import net.minecraft.client.renderer.vertex.VertexFormat;
+import net.minecraft.client.render.vertex.VertexBuffer;
+import net.minecraft.client.render.vertex.VertexFormat;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL31;
@@ -25,7 +25,7 @@ public final class SchematicVertexSnapshot implements AutoCloseable {
         for (VertexBuffer source : sources) {
             if (!(source instanceof VertexBufferAccessor)) return null;
             VertexBufferAccessor access = (VertexBufferAccessor) source;
-            long bytes = byteSize(access.kisdetweaks$getVertexCount(), access.kisdetweaks$getVertexFormat().getSize());
+            long bytes = byteSize(access.kisdetweaks$getVertexCount(), access.kisdetweaks$getVertexFormat().getVertexSize());
             if (bytes == 0 || bytes > remaining || access.kisdetweaks$getBufferId() <= 0) return null;
             remaining -= bytes;
         }
@@ -39,7 +39,7 @@ public final class SchematicVertexSnapshot implements AutoCloseable {
                 VertexBufferAccessor access = (VertexBufferAccessor) source;
                 VertexFormat format = access.kisdetweaks$getVertexFormat();
                 int count = access.kisdetweaks$getVertexCount();
-                long bytes = byteSize(count, format.getSize());
+                long bytes = byteSize(count, format.getVertexSize());
                 GL15.glBindBuffer(GL31.GL_COPY_READ_BUFFER, access.kisdetweaks$getBufferId());
                 if (GL15.glGetBufferParameteri(GL31.GL_COPY_READ_BUFFER, GL15.GL_BUFFER_SIZE) < bytes) return null;
 
@@ -59,7 +59,7 @@ public final class SchematicVertexSnapshot implements AutoCloseable {
         } finally {
             GL15.glBindBuffer(GL31.GL_COPY_READ_BUFFER, previousRead);
             GL15.glBindBuffer(GL31.GL_COPY_WRITE_BUFFER, previousWrite);
-            if (!complete) copies.forEach(VertexBuffer::deleteGlBuffers);
+            if (!complete) copies.forEach(VertexBuffer::delete);
         }
     }
 
@@ -73,6 +73,6 @@ public final class SchematicVertexSnapshot implements AutoCloseable {
 
     @Override
     public void close() {
-        buffers.forEach(VertexBuffer::deleteGlBuffers);
+        buffers.forEach(VertexBuffer::delete);
     }
 }

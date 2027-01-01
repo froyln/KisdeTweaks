@@ -1,26 +1,26 @@
 package xyz.kisde.kisdetweaks.mixins.Disables.disablePlayerSlowDown;
 
-import net.minecraft.util.MovementInput;
-import net.minecraft.util.MovementInputFromOptions;
+import net.minecraft.client.entity.living.player.Input;
+import net.minecraft.client.entity.living.player.KeyboardInput;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import xyz.kisde.kisdetweaks.config.DisableToggle;
 
-@Mixin(MovementInputFromOptions.class)
-public abstract class MixinMovementInputFromOptions extends MovementInput {
+@Mixin(KeyboardInput.class)
+public abstract class MixinMovementInputFromOptions extends Input {
     @Redirect(
-            method = "updatePlayerMoveState",
+            method = "tick",
             at = @At(
                     value = "FIELD",
-                    target = "Lnet/minecraft/util/MovementInputFromOptions;sneak:Z",
+                    target = "Lnet/minecraft/client/entity/living/player/KeyboardInput;sneaking:Z",
                     ordinal = 1
             )
     )
-    private boolean isSneaking(MovementInputFromOptions instance){
+    private boolean isSneaking(KeyboardInput instance){
         if (DisableToggle.DISABLE_SNEAK_SLOW_DOWN.getBooleanValue()) {
             return false;
         }
-        return this.sneak;
+        return this.sneaking;
     }
 }

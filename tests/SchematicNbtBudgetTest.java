@@ -1,5 +1,5 @@
 import java.io.IOException;
-import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NbtCompound;
 import xyz.kisde.kisdetweaks.util.SchematicNbtBudget;
 
 public class SchematicNbtBudgetTest {
@@ -25,29 +25,29 @@ public class SchematicNbtBudgetTest {
         list.read(10 * 32L);
         assert list.remainingBytes() == 0;
 
-        NBTTagCompound sponge = new NBTTagCompound();
-        sponge.setInteger("Width", 1);
-        sponge.setInteger("Height", 1);
-        sponge.setInteger("Length", 1);
-        NBTTagCompound palette = new NBTTagCompound();
-        for (int id = 0; id <= 128; id++) palette.setInteger("state" + id, id);
-        sponge.setTag("Palette", palette);
+        NbtCompound sponge = new NbtCompound();
+        sponge.putInt("Width", 1);
+        sponge.putInt("Height", 1);
+        sponge.putInt("Length", 1);
+        NbtCompound palette = new NbtCompound();
+        for (int id = 0; id <= 128; id++) palette.putInt("state" + id, id);
+        sponge.put("Palette", palette);
         SchematicNbtBudget conversion = new SchematicNbtBudget(4096);
-        sponge.setByteArray("BlockData", new byte[]{(byte) 128, 1});
+        sponge.putByteArray("BlockData", new byte[]{(byte) 128, 1});
         conversion.checkSpongeConversion(sponge, false);
         rejectsSpongeData(conversion, sponge, new byte[]{(byte) 128});
         rejectsSpongeData(conversion, sponge, new byte[]{(byte) 129, 1});
         rejectsSpongeData(conversion, sponge, new byte[]{-1, -1, -1, -1, -1, 0});
 
-        NBTTagCompound legacy = new NBTTagCompound();
-        legacy.setShort("Width", (short) 1);
-        legacy.setShort("Height", (short) 1);
-        legacy.setShort("Length", (short) 1);
-        legacy.setByteArray("Blocks", new byte[1]);
-        legacy.setByteArray("Data", new byte[1]);
-        legacy.setByteArray("AddBlocks", new byte[1]);
+        NbtCompound legacy = new NbtCompound();
+        legacy.putShort("Width", (short) 1);
+        legacy.putShort("Height", (short) 1);
+        legacy.putShort("Length", (short) 1);
+        legacy.putByteArray("Blocks", new byte[1]);
+        legacy.putByteArray("Data", new byte[1]);
+        legacy.putByteArray("AddBlocks", new byte[1]);
         conversion.checkSchematicaConversion(legacy);
-        legacy.setShort("Length", (short) 3);
+        legacy.putShort("Length", (short) 3);
         try {
             conversion.checkSchematicaConversion(legacy);
             throw new AssertionError("Expected a Schematica dimension mismatch to be rejected");
@@ -55,8 +55,8 @@ public class SchematicNbtBudgetTest {
         }
     }
 
-    private static void rejectsSpongeData(SchematicNbtBudget budget, NBTTagCompound tag, byte[] data) {
-        tag.setByteArray("BlockData", data);
+    private static void rejectsSpongeData(SchematicNbtBudget budget, NbtCompound tag, byte[] data) {
+        tag.putByteArray("BlockData", data);
         try {
             budget.checkSpongeConversion(tag, false);
             throw new AssertionError("Expected malformed Sponge block data to be rejected");

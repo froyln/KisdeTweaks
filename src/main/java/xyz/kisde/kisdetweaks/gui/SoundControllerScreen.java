@@ -1,68 +1,67 @@
 package xyz.kisde.kisdetweaks.gui;
 
 import com.google.common.collect.ImmutableList;
-import fi.dy.masa.malilib.registry.Registry;
 import xyz.kisde.kisdetweaks.Reference;
-import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.gui.GuiTextField;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.SoundEvent;
 import org.lwjgl.input.Mouse;
 import xyz.kisde.kisdetweaks.config.Configs;
 import xyz.kisde.kisdetweaks.util.SoundGains;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import malilib.registry.Registry;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.resource.Identifier;
+import net.minecraft.sound.SoundEvent;
 
-public class SoundControllerScreen extends GuiScreen {
-    private final List<ResourceLocation> sounds = new ArrayList<>();
-    private GuiTextField search;
+public class SoundControllerScreen extends Screen {
+    private final List<Identifier> sounds = new ArrayList<>();
+    private TextFieldWidget search;
     private int scroll;
-    private final GuiScreen parent;
+    private final Screen parent;
 
-    public SoundControllerScreen(GuiScreen parent) {
+    public SoundControllerScreen(Screen parent) {
         this.parent = parent;
     }
 
-    @Override public void initGui() {
+    @Override public void init() {
         sounds.clear();
-        sounds.addAll(SoundEvent.REGISTRY.getKeys());
+        sounds.addAll(SoundEvent.REGISTRY.keySet());
         Collections.sort(sounds, (a, b) -> a.toString().compareToIgnoreCase(b.toString()));
         String query = search == null ? "" : search.getText();
-        search = new GuiTextField(0, fontRenderer, width / 2 - 150, 25, 300, 18);
+        search = new TextFieldWidget(0, textRenderer, width / 2 - 150, 25, 300, 18);
         int limit = Math.max(32, query.length());
-        for (ResourceLocation id : sounds) limit = Math.max(limit, id.toString().length());
-        search.setMaxStringLength(limit);
+        for (Identifier id : sounds) limit = Math.max(limit, id.toString().length());
+        search.setMaxLength(limit);
         search.setText(query);
         search.setFocused(true);
         setScroll(scroll);
     }
 
-    @Override public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        drawDefaultBackground();
-        drawCenteredString(fontRenderer, "Sound volume controls", width / 2, 8, 0xFFFFFF);
-        search.drawTextBox();
+    @Override public void render(int mouseX, int mouseY, float partialTicks) {
+        renderBackground();
+        drawCenteredString(textRenderer, "Sound volume controls", width / 2, 8, 0xFFFFFF);
+        search.render();
         int row = 0;
-        for (ResourceLocation id : sounds) {
+        for (Identifier id : sounds) {
             if (!matches(id)) continue;
             int y = 50 + row++ * 18 - scroll;
             if (!rowVisible(y)) continue;
             int left = width - 160, right = width - 35;
-            drawString(fontRenderer, fontRenderer.trimStringToWidth(id.toString(), left - 18), 12, y + 4, 0xFFFFFF);
-            drawRect(left, y + 4, right, y + 14, 0xFF404040);
+            drawString(textRenderer, textRenderer.trim(id.toString(), left - 18), 12, y + 4, 0xFFFFFF);
+            fill(left, y + 4, right, y + 14, 0xFF404040);
             int volume = Math.round(SoundGains.get(Configs.Generic.SOUND_GAINS.getValue(), id.toString()) * 100);
-            drawRect(left, y + 4, left + (right - left) * volume / 100, y + 14, 0xFF55AA55);
-            drawString(fontRenderer, volume + "%", right + 5, y + 4, 0xFFFFFF);
+            fill(left, y + 4, left + (right - left) * volume / 100, y + 14, 0xFF55AA55);
+            drawString(textRenderer, volume + "%", right + 5, y + 4, 0xFFFFFF);
         }
-        drawCenteredString(fontRenderer, "Click a bar to set volume; Esc to close", width / 2, height - 12, 0xAAAAAA);
-        super.drawScreen(mouseX, mouseY, partialTicks);
+        drawCenteredString(textRenderer, "Click a bar to set volume; Esc to close", width / 2, height - 12, 0xAAAAAA);
+        super.render(mouseX, mouseY, partialTicks);
     }
 
-    @Override public void handleMouseInput() throws IOException {
-        super.handleMouseInput();
+    @Override public void handleMouse() {
+        super.handleMouse();
         int wheel = Mouse.getEventDWheel();
         if (wheel != 0) setScroll(scroll - Integer.signum(wheel) * 54);
     }
@@ -80,14 +79,14 @@ public class SoundControllerScreen extends GuiScreen {
         scroll = Math.max(0, Math.min(maxScroll, offset));
     }
 
-    @Override protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+    @Override protected void mouseClicked(int mouseX, int mouseY, int mouseButton) {
         if (mouseY >= 25 && mouseY < 43) search.mouseClicked(mouseX, mouseY, mouseButton);
         if (mouseButton == 0 && mouseY >= 46 && mouseY < height - 6) {
             int target = Math.floorDiv(mouseY - 50 + scroll, 18);
             int rowY = 50 + target * 18 - scroll;
             if (!rowVisible(rowY) || mouseY < rowY + 4 || mouseY >= rowY + 14) return;
             int index = 0;
-            for (ResourceLocation id : sounds) {
+            for (Identifier id : sounds) {
                 if (!matches(id)) continue;
                 if (index++ != target) continue;
                 int left = width - 160, right = width - 35;
@@ -98,30 +97,30 @@ public class SoundControllerScreen extends GuiScreen {
         super.mouseClicked(mouseX, mouseY, mouseButton);
     }
 
-    @Override protected void keyTyped(char typedChar, int keyCode) throws IOException {
+    @Override protected void keyPressed(char typedChar, int keyCode) {
         if (keyCode == 1) {
-            mc.displayGuiScreen(parent);
+            minecraft.openScreen(parent);
             return;
         }
-        if (search.textboxKeyTyped(typedChar, keyCode)) { scroll = 0; return; }
-        super.keyTyped(typedChar, keyCode);
+        if (search.keyPressed(typedChar, keyCode)) { scroll = 0; return; }
+        super.keyPressed(typedChar, keyCode);
     }
 
-    private boolean matches(ResourceLocation id) {
+    private boolean matches(Identifier id) {
         return search == null || search.getText().isEmpty() || id.toString().toLowerCase(Locale.ROOT).contains(search.getText().toLowerCase(Locale.ROOT));
     }
 
     private int visibleCount() {
         int count = 0;
-        for (ResourceLocation id : sounds) if (matches(id)) count++;
+        for (Identifier id : sounds) if (matches(id)) count++;
         return count;
     }
 
-    @Override public void onGuiClosed() {
+    @Override public void removed() {
         Registry.CONFIG_MANAGER.saveConfigsIfChanged(Reference.MOD_INFO);
     }
 
-    private void setGain(ResourceLocation id, float gain) {
+    private void setGain(Identifier id, float gain) {
         Configs.Generic.SOUND_GAINS.setValue(ImmutableList.copyOf(
                 SoundGains.replace(Configs.Generic.SOUND_GAINS.getValue(), id.toString(), gain)));
     }

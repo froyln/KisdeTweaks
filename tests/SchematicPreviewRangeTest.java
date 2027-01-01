@@ -1,5 +1,5 @@
-import net.minecraft.util.EnumFacing.Axis;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction.Axis;
 import xyz.kisde.kisdetweaks.util.SchematicPreviewRange;
 
 public class SchematicPreviewRangeTest {

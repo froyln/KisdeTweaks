@@ -1,20 +1,18 @@
 package xyz.kisde.kisdetweaks.util;
 
-import fi.dy.masa.malilib.config.value.BlackWhiteList;
-import fi.dy.masa.malilib.util.restriction.UsageRestriction;
+import net.minecraft.block.AirBlock;
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockAir;
-import net.minecraft.block.BlockSnow;
-
+import net.minecraft.block.SnowLayerBlock;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.WorldClient;
-import net.minecraft.util.EnumFacing;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.world.World;
-import net.minecraft.world.chunk.Chunk;
-
+import net.minecraft.world.chunk.WorldChunk;
 import java.util.ArrayList;
 import java.util.List;
+import malilib.config.value.BlackWhiteList;
+import malilib.util.restriction.UsageRestriction;
 
 public class BlockBlackListHelper {
     //perimeter wall helper
@@ -24,16 +22,16 @@ public class BlockBlackListHelper {
     private static final UsageRestriction<Block> blockHitRestriction = new UsageRestriction<>();
 
     public static boolean checkTopBlockBlackListed(BlockPos pos) {
-        WorldClient world = Minecraft.getMinecraft().world;
+        ClientWorld world = Minecraft.getInstance().world;
 
         BlockPos topPos = findHighestNonAirBlockPos(pos, world);
         Block topBlock = world.getBlockState(topPos).getBlock();
 
-        return topBlock instanceof BlockSnow ? periWall.contains(world.getBlockState(topPos.offset(EnumFacing.DOWN)).getBlock()) : periWall.contains(topBlock);
+        return topBlock instanceof SnowLayerBlock ? periWall.contains(world.getBlockState(topPos.offset(Direction.DOWN)).getBlock()) : periWall.contains(topBlock);
     }
 
     public static boolean checkBlackListed(BlockPos pos) {
-        WorldClient world = Minecraft.getMinecraft().world;
+        ClientWorld world = Minecraft.getInstance().world;
 
         boolean flag = true;
 
@@ -48,12 +46,12 @@ public class BlockBlackListHelper {
 
     public static BlockPos findHighestNonAirBlockPos(BlockPos pos, World world) {
 
-        Chunk chunk = world.getChunk(pos);
+        WorldChunk chunk = world.getChunk(pos);
         BlockPos pos1;
 
-        for (pos1 = new BlockPos(pos.getX(), chunk.getTopFilledSegment() + 16, pos.getZ()); pos1.getY() >= 0; pos1 = pos1.down())
+        for (pos1 = new BlockPos(pos.getX(), chunk.getHighestSectionOffset() + 16, pos.getZ()); pos1.getY() >= 0; pos1 = pos1.down())
         {
-            if (!(chunk.getBlockState(pos1).getBlock() instanceof BlockAir)) {
+            if (!(chunk.getBlockState(pos1).getBlock() instanceof AirBlock)) {
                 break;
             }
         }

@@ -1,6 +1,6 @@
 package xyz.kisde.kisdetweaks.mixins.Tweaks.stepUp;
 
-import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
 
-@Mixin(EntityPlayerSP.class)
+@Mixin(LocalClientPlayerEntity.class)
 public abstract class MixinEntityPlayerSP {
     @Shadow public abstract boolean isSneaking();
     @Unique private static final float kisdetweaks$raisedStep = 1.125F;
@@ -17,11 +17,11 @@ public abstract class MixinEntityPlayerSP {
     @Unique private boolean kisdetweaks$ownsStep;
 
     @Inject(
-            method = "onUpdate",
+            method = "tick",
             at = @At("HEAD")
     )
     private void stepUp(CallbackInfo ci) {
-        EntityPlayerSP player = (EntityPlayerSP) (Object) this;
+        LocalClientPlayerEntity player = (LocalClientPlayerEntity) (Object) this;
         if (TweaksToggle.STEP_UP.getBooleanValue() && !isSneaking()) {
             if (!kisdetweaks$ownsStep || player.stepHeight != kisdetweaks$raisedStep) {
                 kisdetweaks$previousStep = player.stepHeight;

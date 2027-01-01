@@ -1,29 +1,31 @@
 package xyz.kisde.kisdetweaks.mixins.Optimizations;
 
-import fi.dy.masa.malilib.config.option.HotkeyedBooleanConfig;
-import fi.dy.masa.malilib.overlay.message.MessageDispatcher;
 import java.lang.reflect.Field;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.block.state.IBlockState;
+import malilib.config.option.HotkeyedBooleanConfig;
+import malilib.overlay.message.MessageDispatcher;
+import malilib.render.buffer.VanillaWrappingVertexBuilder;
+import malilib.render.buffer.VertexBuilder;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.state.BlockState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.init.Blocks;
-import net.minecraft.client.multiplayer.WorldClient;
-import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.renderer.RenderGlobal;
-import net.minecraft.client.renderer.chunk.RenderChunk;
-import net.minecraft.client.renderer.culling.ICamera;
-import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
+import net.minecraft.client.render.Culler;
+import net.minecraft.client.render.block.entity.BlockEntityRenderDispatcher;
+import net.minecraft.client.render.platform.GLX;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.render.vertex.BufferBuilder;
+import net.minecraft.client.render.vertex.DefaultVertexFormat;
+import net.minecraft.client.render.world.RenderChunk;
+import net.minecraft.client.render.world.WorldRenderer;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.WorldView;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -49,17 +51,17 @@ import xyz.kisde.kisdetweaks.util.SchematicPreviewRange;
 import xyz.kisde.kisdetweaks.util.DeferredSchematicRebuilds;
 
 @Pseudo
-@Mixin(targets = "fi.dy.masa.litematica.render.schematic.RenderGlobalSchematic", remap = false)
+@Mixin(targets = "litematica.render.schematic.RenderGlobalSchematic", remap = false)
 public abstract class MixinLitematicaRenderGlobal implements CompleteSchematicSection.ModelRenderer {
     @Shadow(remap = false) private List<RenderChunk> renderInfos;
     @Shadow(remap = false) private boolean vboEnabled;
-    @Shadow(remap = false) private WorldClient world;
-    @Shadow(remap = false) public abstract boolean renderBlock(IBlockState state, BlockPos pos,
-                                                               IBlockAccess schematic, BufferBuilder buffer);
+    @Shadow(remap = false) private ClientWorld world;
+    @Shadow(remap = false) public abstract boolean renderBlock(BlockState state, BlockPos pos,
+                                                               WorldView schematic, VertexBuilder buffer);
 
     @Override
-    public boolean render(IBlockState state, BlockPos pos, IBlockAccess schematic, BufferBuilder buffer) {
-        return renderBlock(state, pos, schematic, buffer);
+    public boolean render(BlockState state, BlockPos pos, WorldView schematic, BufferBuilder buffer) {
+        return renderBlock(state, pos, schematic, new VanillaWrappingVertexBuilder(buffer));
     }
 
     @Shadow(remap = false) private Set<RenderChunk> chunksToUpdate;
@@ -72,15 +74,15 @@ public abstract class MixinLitematicaRenderGlobal implements CompleteSchematicSe
     @Unique private HotkeyedBooleanConfig kisdetweaks$renderColliding;
     @Unique private boolean kisdetweaks$checkedCollisionSetting;
 
-    @Inject(method = {"setupTerrain", "func_174970_a", "a(Lvg;DLbxy;IZ)V"},
-            at = @At("HEAD"), remap = false, require = 0)
-    private void kisdetweaks$beginMovingMeshFrame(Entity cameraEntity, double partialTicks, ICamera frustum,
+    @Inject(method = "setupRender",
+            at = @At("HEAD"), require = 0)
+    private void kisdetweaks$beginMovingMeshFrame(Entity cameraEntity, double partialTicks, Culler frustum,
                                                    int frameCount, boolean spectator, CallbackInfo ci) {
         if (world != null && kisdetweaks$dispatcher != null && kisdetweaks$dispatcher.kisdetweaks$tryRetire()) {
-            WorldClient schematicWorld = world;
-            RenderGlobal renderer = (RenderGlobal) (Object) this;
-            renderer.setWorldAndLoadRenderers(null);
-            renderer.setWorldAndLoadRenderers(schematicWorld);
+            ClientWorld schematicWorld = world;
+            WorldRenderer renderer = (WorldRenderer) (Object) this;
+            renderer.setWorld(null);
+            renderer.setWorld(schematicWorld);
         }
         boolean batches = Configs.Optimizations.isEnabled(Configs.Optimizations.LITEMATICA_BATCH_DRAWING);
         boolean preview = SchematicMotionPreview.enabled();
@@ -95,10 +97,10 @@ public abstract class MixinLitematicaRenderGlobal implements CompleteSchematicSe
         SchematicBatchCache.beginFrame(batches && kisdetweaks$canUseStockVbo);
     }
 
-    @Redirect(method = {"setupTerrain", "func_174970_a", "a(Lvg;DLbxy;IZ)V"},
+    @Redirect(method = "setupRender",
             at = @At(value = "INVOKE",
-                    target = "Lfi/dy/masa/litematica/render/schematic/ChunkRenderDispatcherLitematica;updateChunkNow(Lfi/dy/masa/litematica/render/schematic/RenderChunkSchematicVbo;)Z"),
-            remap = false, require = 0, allow = 1)
+                    target = "Llitematica/render/schematic/ChunkRenderDispatcherLitematica;updateChunkNow(Llitematica/render/schematic/RenderChunkSchematicVbo;)Z"),
+            require = 0, allow = 1)
     private boolean kisdetweaks$deferImmediateMovingRebuild(@Coerce Object dispatcher, @Coerce RenderChunk chunk) {
         if (SchematicMotionPreview.queuesImmediate(chunk)) {
             // Terrain setup clears the dirty flag after this call, so retain the chunk in the renderer's queue.
@@ -109,10 +111,10 @@ public abstract class MixinLitematicaRenderGlobal implements CompleteSchematicSe
         return DeferredSchematicRebuilds.buildImmediately(dispatcher, chunk);
     }
 
-    @Redirect(method = {"updateChunks", "func_174967_a", "a(J)V"},
+    @Redirect(method = "compileChunksUntil",
             at = @At(value = "INVOKE",
-                    target = "Lfi/dy/masa/litematica/render/schematic/ChunkRenderDispatcherLitematica;updateChunkNow(Lfi/dy/masa/litematica/render/schematic/RenderChunkSchematicVbo;)Z"),
-            remap = false, require = 0, allow = 1)
+                    target = "Llitematica/render/schematic/ChunkRenderDispatcherLitematica;updateChunkNow(Llitematica/render/schematic/RenderChunkSchematicVbo;)Z"),
+            require = 0, allow = 1)
     private boolean kisdetweaks$queueSettledMovingRebuild(@Coerce Object dispatcher, @Coerce RenderChunk chunk) {
         if (kisdetweaks$hasBackgroundWorkers && Configs.Optimizations.buildThreads() >= 0
                 && SchematicMotionPreview.queuesImmediate(chunk) && !SchematicBuildRecovery.requiresClientRetry(chunk)) {
@@ -121,9 +123,9 @@ public abstract class MixinLitematicaRenderGlobal implements CompleteSchematicSe
         return DeferredSchematicRebuilds.buildImmediately(dispatcher, chunk);
     }
 
-    @Redirect(method = {"updateChunks", "func_174967_a", "a(J)V"},
+    @Redirect(method = "compileChunksUntil",
             at = @At(value = "INVOKE", target = "Ljava/util/Set;iterator()Ljava/util/Iterator;"),
-            remap = false, require = 0, allow = 1)
+            require = 0, allow = 1)
     private Iterator<RenderChunk> kisdetweaks$skipMovingRebuilds(Set<RenderChunk> pending) {
         return SchematicMotionPreview.move() == null ? pending.iterator()
                 : DeferredSchematicRebuilds.ready(pending, chunk -> {
@@ -132,7 +134,7 @@ public abstract class MixinLitematicaRenderGlobal implements CompleteSchematicSe
                 });
     }
 
-    @Inject(method = {"updateChunks", "func_174967_a", "a(J)V"}, at = @At("RETURN"), remap = false, require = 0)
+    @Inject(method = "compileChunksUntil", at = @At("RETURN"), require = 0)
     private void kisdetweaks$finishMovingMeshFrame(CallbackInfo ci) {
         if (Configs.Optimizations.isEnabled(Configs.Optimizations.LITEMATICA_RENDER_STATS)) {
             SchematicBuildStats.sample(System.nanoTime());
@@ -140,8 +142,8 @@ public abstract class MixinLitematicaRenderGlobal implements CompleteSchematicSe
         SchematicMotionPreview.finishFrame(() -> chunksToUpdate.stream().anyMatch(SchematicMotionPreview::queuesImmediate));
     }
 
-    @Inject(method = {"setupTerrain", "func_174970_a", "a(Lvg;DLbxy;IZ)V"},
-            at = @At("RETURN"), remap = false, require = 0)
+    @Inject(method = "setupRender",
+            at = @At("RETURN"), require = 0)
     private void kisdetweaks$publishMovingMeshSource(CallbackInfo ci) {
         if (SchematicMotionPreview.enabled() && kisdetweaks$canUseStockVbo) {
             SchematicMotionPreview.publish(world, renderInfos);
@@ -149,8 +151,7 @@ public abstract class MixinLitematicaRenderGlobal implements CompleteSchematicSe
         }
     }
 
-    @Inject(method = {"setWorldAndLoadRenderers", "func_72732_a", "a(Lbsb;)V",
-            "loadRenderers", "func_72712_a", "a()V"}, at = @At("HEAD"), remap = false, require = 0)
+    @Inject(method = {"setWorld", "reload"}, at = @At("HEAD"), require = 0)
     private void kisdetweaks$clearMovingMeshSource(CallbackInfo ci) {
         kisdetweaks$canUseStockVbo = false;
         kisdetweaks$dispatcher = null;
@@ -160,7 +161,7 @@ public abstract class MixinLitematicaRenderGlobal implements CompleteSchematicSe
         SchematicBuildStats.reset(System.nanoTime());
     }
 
-    @Inject(method = {"loadRenderers", "func_72712_a", "a()V"}, at = @At("RETURN"), remap = false, require = 0)
+    @Inject(method = "reload", at = @At("RETURN"), require = 0)
     private void kisdetweaks$readWorkerAvailability(CallbackInfo ci) {
         kisdetweaks$hasBackgroundWorkers = false;
         if (world == null) return;
@@ -177,24 +178,24 @@ public abstract class MixinLitematicaRenderGlobal implements CompleteSchematicSe
         }
     }
 
-    @Redirect(method = {"renderEntities", "func_180446_a", "a(Lvg;Lbxy;F)V"},
-            at = @At(value = "INVOKE", target = "Lbwx;a(Lavj;FI)V"),
-            remap = false, require = 0, allow = 2)
-    private void kisdetweaks$skipStaleBlockEntity(TileEntityRendererDispatcher dispatcher, TileEntity tile,
+    @Redirect(method = "renderEntities",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/block/entity/BlockEntityRenderDispatcher;render(Lnet/minecraft/block/entity/BlockEntity;FI)V"),
+            require = 0, allow = 2)
+    private void kisdetweaks$skipStaleBlockEntity(BlockEntityRenderDispatcher dispatcher, BlockEntity tile,
                                                   float partialTicks, int destroyStage) {
         if (SchematicMotionPreview.move() == null || !SchematicMotionPreview.replaces(new ChunkPos(tile.getPos()))) {
             dispatcher.render(tile, partialTicks, destroyStage);
         }
     }
 
-    @Inject(method = {"renderEntities", "func_180446_a", "a(Lvg;Lbxy;F)V"},
+    @Inject(method = "renderEntities",
             at = @At(value = "INVOKE", shift = At.Shift.AFTER,
-                    target = "Lfi/dy/masa/malilib/render/RenderUtils;enableItemLighting()V"),
-            remap = false, require = 0)
-    private void kisdetweaks$drawDestinationBlockEntities(Entity camera, ICamera frustum, float partialTicks,
+                    target = "Lmalilib/render/RenderUtils;enableItemLighting()V"),
+            require = 0)
+    private void kisdetweaks$drawDestinationBlockEntities(Entity camera, Culler frustum, float partialTicks,
                                                           CallbackInfo ci) {
         if (SchematicMotionPreview.move() == null || world == null) return;
-        WorldClient clientWorld = Minecraft.getMinecraft().world;
+        ClientWorld clientWorld = Minecraft.getInstance().world;
         if (clientWorld == null) return;
 
         boolean showMatching = SchematicMotionPreview.showsMatchingBlockEntities();
@@ -206,43 +207,43 @@ public abstract class MixinLitematicaRenderGlobal implements CompleteSchematicSe
             LiteModKisdeTweaks.LOGGER.warn("Unable to render moving schematic block-entity snapshots", e);
         }
         for (RenderChunk section : renderInfos) {
-            BlockPos origin = section.getPosition();
+            BlockPos origin = section.getOrigin();
             if (!SchematicMotionPreview.hasDestinationBlockEntities(new ChunkPos(origin))
-                    || !world.isBlockLoaded(origin, false)) continue;
-            for (TileEntity tile : world.getChunk(origin).getTileEntityMap().values()) {
+                    || !world.isChunkLoaded(origin, false)) continue;
+            for (BlockEntity tile : world.getChunk(origin).getBlockEntities().values()) {
                 BlockPos pos = tile.getPos();
                 if (pos.getY() >> 4 != origin.getY() >> 4 || !SchematicMotionPreview.includesBlockEntity(pos)
-                        || tile.isInvalid()) continue;
-                IBlockState real = clientWorld.getBlockState(pos);
+                        || tile.isRemoved()) continue;
+                BlockState real = clientWorld.getBlockState(pos);
                 if (showMatching || real.getBlock() == Blocks.AIR
-                        || renderColliding && real.getActualState(clientWorld, pos)
-                        != world.getBlockState(pos).getActualState(world, pos)) {
-                    TileEntityRendererDispatcher.instance.render(tile, partialTicks, -1);
+                        || renderColliding && real.resolveVirtualProperties(clientWorld, pos)
+                        != world.getBlockState(pos).resolveVirtualProperties(world, pos)) {
+                    BlockEntityRenderDispatcher.INSTANCE.render(tile, partialTicks, -1);
                 }
             }
         }
     }
 
     @Unique
-    private void kisdetweaks$drawPendingBlockEntities(ICamera frustum, float partialTicks, WorldClient clientWorld,
+    private void kisdetweaks$drawPendingBlockEntities(Culler frustum, float partialTicks, ClientWorld clientWorld,
                                                      boolean showMatching, boolean renderColliding) {
-        TileEntityRendererDispatcher dispatcher = TileEntityRendererDispatcher.instance;
-        for (TileEntity tile : SchematicMotionPreview.blockEntities()) {
+        BlockEntityRenderDispatcher dispatcher = BlockEntityRenderDispatcher.INSTANCE;
+        for (BlockEntity tile : SchematicMotionPreview.blockEntities()) {
             BlockPos pos = SchematicMotionPreview.pendingBlockEntityPosition(tile.getPos(),
-                    destination -> world.isBlockLoaded(destination, false));
-            if (pos == null || !frustum.isBoundingBoxInFrustum(new AxisAlignedBB(pos).grow(1.0))
-                    || pos.distanceSqToCenter(dispatcher.entityX, dispatcher.entityY, dispatcher.entityZ)
-                    >= tile.getMaxRenderDistanceSquared()) continue;
-            IBlockState real = clientWorld.getBlockState(pos);
+                    destination -> world.isChunkLoaded(destination, false));
+            if (pos == null || !frustum.isVisible(new Box(pos).expand(1.0))
+                    || pos.squaredDistanceToCenter(dispatcher.cameraX, dispatcher.cameraY, dispatcher.cameraZ)
+                    >= tile.getSquaredViewDistance()) continue;
+            BlockState real = clientWorld.getBlockState(pos);
             if (showMatching || real.getBlock() == Blocks.AIR
-                    || renderColliding && real.getActualState(clientWorld, pos)
-                    != tile.getWorld().getBlockState(tile.getPos()).getActualState(tile.getWorld(), tile.getPos())) {
-                int light = world.getCombinedLight(pos, 0);
-                OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, light & 65535, light >>> 16);
-                GlStateManager.color(1F, 1F, 1F, 1F);
-                dispatcher.render(tile, pos.getX() - TileEntityRendererDispatcher.staticPlayerX,
-                        pos.getY() - TileEntityRendererDispatcher.staticPlayerY,
-                        pos.getZ() - TileEntityRendererDispatcher.staticPlayerZ, partialTicks);
+                    || renderColliding && real.resolveVirtualProperties(clientWorld, pos)
+                    != tile.getWorld().getBlockState(tile.getPos()).resolveVirtualProperties(tile.getWorld(), tile.getPos())) {
+                int light = world.getLightColor(pos, 0);
+                GLX.multiTexCoord2f(GLX.GL_TEXTURE1, light & 65535, light >>> 16);
+                GlStateManager.color4f(1F, 1F, 1F, 1F);
+                dispatcher.render(tile, pos.getX() - BlockEntityRenderDispatcher.offsetX,
+                        pos.getY() - BlockEntityRenderDispatcher.offsetY,
+                        pos.getZ() - BlockEntityRenderDispatcher.offsetZ, partialTicks);
             }
         }
     }
@@ -252,7 +253,7 @@ public abstract class MixinLitematicaRenderGlobal implements CompleteSchematicSe
         if (!kisdetweaks$checkedCollisionSetting) {
             kisdetweaks$checkedCollisionSetting = true;
             try {
-                Class<?> visuals = Class.forName("fi.dy.masa.litematica.config.Configs$Visuals");
+                Class<?> visuals = Class.forName("litematica.config.Configs$Visuals");
                 kisdetweaks$renderColliding = (HotkeyedBooleanConfig) visuals
                         .getField("RENDER_COLLIDING_SCHEMATIC_BLOCKS").get(null);
             } catch (ReflectiveOperationException | LinkageError | ClassCastException ignored) {
@@ -276,7 +277,7 @@ public abstract class MixinLitematicaRenderGlobal implements CompleteSchematicSe
             kisdetweaks$shaders = new SchematicShaderGate(getClass().getClassLoader());
         }
         SchematicShaderGate.State shaders = kisdetweaks$shaders.state();
-        boolean supported = shaders == SchematicShaderGate.State.OFF && DefaultVertexFormats.BLOCK.getSize() == 28;
+        boolean supported = shaders == SchematicShaderGate.State.OFF && DefaultVertexFormat.BLOCK.getVertexSize() == 28;
         if (shaders != SchematicShaderGate.State.OFF && !kisdetweaks$reportedShaderPause) {
             kisdetweaks$reportedShaderPause = true;
             MessageDispatcher.generic(shaders == SchematicShaderGate.State.ACTIVE
@@ -288,8 +289,8 @@ public abstract class MixinLitematicaRenderGlobal implements CompleteSchematicSe
         return supported;
     }
 
-    @ModifyConstant(method = {"setupTerrain", "func_174970_a", "a(Lvg;DLbxy;IZ)V"},
-            constant = @Constant(doubleValue = 1024.0), remap = false, require = 0, allow = 1)
+    @ModifyConstant(method = "setupRender",
+            constant = @Constant(doubleValue = 1024.0), require = 0, allow = 1)
     private double kisdetweaks$queueNearbyRebuilds(double immediateDistanceSquared) {
         // A zero threshold sends ordinary rebuilds through the existing queue. Explicit immediate updates still bypass it.
         return kisdetweaks$hasBackgroundWorkers

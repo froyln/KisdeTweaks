@@ -1,16 +1,15 @@
 package xyz.kisde.kisdetweaks.config;
 
 import com.google.common.collect.ImmutableList;
-import fi.dy.masa.malilib.config.option.HotkeyConfig;
-import fi.dy.masa.malilib.input.KeyBindSettings;
-
 import java.util.List;
+import malilib.config.option.HotkeyConfig;
+import malilib.input.KeyBindSettings;
 
 public class Hotkeys {
-    public static final KeyBindSettings INVENTORY_CONTEXT = new KeyBindSettings(fi.dy.masa.malilib.input.Context.ANY,
-            fi.dy.masa.malilib.input.KeyAction.PRESS, false, false, fi.dy.masa.malilib.input.CancelCondition.ON_SUCCESS);
-    public static final KeyBindSettings INVENTORY_MODIFIER = new KeyBindSettings(fi.dy.masa.malilib.input.Context.GUI,
-            fi.dy.masa.malilib.input.KeyAction.PRESS, true, false, fi.dy.masa.malilib.input.CancelCondition.NEVER);
+    public static final KeyBindSettings INVENTORY_CONTEXT = new KeyBindSettings(malilib.input.Context.ANY,
+            malilib.input.KeyAction.PRESS, false, false, malilib.input.CancelCondition.ON_SUCCESS);
+    public static final KeyBindSettings INVENTORY_MODIFIER = new KeyBindSettings(malilib.input.Context.GUI,
+            malilib.input.KeyAction.PRESS, true, false, malilib.input.CancelCondition.NEVER);
     public static final HotkeyConfig SORT_INVENTORY_COLUMNS = new HotkeyConfig("sortInventoryColumns", "", KeyBindSettings.GUI_DEFAULT);
     public static final HotkeyConfig SORT_INVENTORY_ROWS = new HotkeyConfig("sortInventoryRows", "", KeyBindSettings.GUI_DEFAULT);
     public static final HotkeyConfig SORT_CONTAINER_COLUMNS = new HotkeyConfig("sortContainerColumns", "", KeyBindSettings.GUI_DEFAULT);

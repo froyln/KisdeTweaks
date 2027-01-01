@@ -1,10 +1,12 @@
 package xyz.kisde.kisdetweaks.mixins.Optimizations;
 
+import it.unimi.dsi.fastutil.longs.AbstractLongIterator;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.lang.reflect.Method;
 import java.util.Iterator;
-import java.util.Set;
+import net.minecraft.client.FrameTimeLogger;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.FrameTimer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
@@ -19,10 +21,10 @@ import xyz.kisde.kisdetweaks.config.Configs;
 import xyz.kisde.kisdetweaks.util.DeferredSchematicRebuilds;
 
 @Pseudo
-@Mixin(targets = "fi.dy.masa.litematica.schematic.placement.SchematicPlacementManager", remap = false)
+@Mixin(targets = "litematica.schematic.placement.SchematicPlacementManager", remap = false)
 public abstract class MixinLitematicaPlacementQueue {
     @Unique private static final String PLACEMENT_MANAGER =
-            "Lfi/dy/masa/litematica/schematic/placement/SchematicPlacementManager;";
+            "Llitematica/schematic/placement/SchematicPlacementManager;";
 
     @Unique private long kisdetweaks$adaptiveStarted;
     @Unique private long kisdetweaks$adaptiveBudget;
@@ -38,12 +40,12 @@ public abstract class MixinLitematicaPlacementQueue {
     }
 
     @Redirect(method = "processQueuedChunks", at = @At(value = "INVOKE",
-            target = "Ljava/util/Set;iterator()Ljava/util/Iterator;"), slice = @Slice(
-                    from = @At(value = "FIELD", target = PLACEMENT_MANAGER + "chunksToUnload:Ljava/util/Set;", ordinal = 0),
-                    to = @At(value = "FIELD", target = PLACEMENT_MANAGER + "chunksToRebuild:Ljava/util/Set;", ordinal = 0)),
+            target = "Lit/unimi/dsi/fastutil/longs/LongSet;iterator()Lit/unimi/dsi/fastutil/longs/LongIterator;"), slice = @Slice(
+                    from = @At(value = "FIELD", target = "Llitematica/schematic/placement/SchematicPlacementManager;chunksToUnload:Lit/unimi/dsi/fastutil/longs/LongSet;", ordinal = 0),
+                    to = @At(value = "FIELD", target = "Llitematica/schematic/placement/SchematicPlacementManager;chunksToRebuild:Lit/unimi/dsi/fastutil/longs/LongSet;", ordinal = 0)),
             remap = false, require = 0, allow = 1)
-    private Iterator<?> kisdetweaks$budgetUnload(Set<?> pending) {
-        Iterator<?> original = pending.iterator();
+    private LongIterator kisdetweaks$budgetUnload(LongSet pending) {
+        LongIterator original = pending.iterator();
         if (!Configs.Optimizations.ENABLED.getBooleanValue()) return original;
         boolean adaptive = Configs.Optimizations.isEnabled(Configs.Optimizations.LITEMATICA_ADAPTIVE_PLACEMENT_BUDGET);
         int millis = Configs.Optimizations.LITEMATICA_CATCH_UP_BUDGET.getIntegerValue();
@@ -52,13 +54,13 @@ public abstract class MixinLitematicaPlacementQueue {
         long started;
         long budget;
         if (adaptive) {
-            kisdetweaks$placementBudget(45000000L);
+            kisdetweaks$placementBudget(50000000L);
             started = kisdetweaks$adaptiveStarted;
             budget = kisdetweaks$adaptiveBudget;
         } else {
             try {
                 if (kisdetweaks$tickStart == null) {
-                    kisdetweaks$tickStart = Class.forName("fi.dy.masa.litematica.data.DataManager")
+                    kisdetweaks$tickStart = Class.forName("litematica.data.DataManager")
                             .getMethod("getClientTickStartTime");
                 }
                 started = (Long) kisdetweaks$tickStart.invoke(null);
@@ -69,15 +71,19 @@ public abstract class MixinLitematicaPlacementQueue {
         }
 
         kisdetweaks$budgetedUnload = true;
-        return DeferredSchematicRebuilds.consumeWithin(original, started, budget);
+        Iterator<?> budgeted = DeferredSchematicRebuilds.consumeWithin(original, started, budget);
+        return new AbstractLongIterator() {
+            @Override public boolean hasNext() { return budgeted.hasNext(); }
+            @Override public long nextLong() { return (Long) budgeted.next(); }
+        };
     }
 
     @Redirect(method = "processQueuedChunks", at = @At(value = "INVOKE",
-            target = "Ljava/util/Set;clear()V"), slice = @Slice(
-                    from = @At(value = "FIELD", target = PLACEMENT_MANAGER + "chunksToUnload:Ljava/util/Set;", ordinal = 0),
-                    to = @At(value = "FIELD", target = PLACEMENT_MANAGER + "chunksToRebuild:Ljava/util/Set;", ordinal = 0)),
+            target = "Lit/unimi/dsi/fastutil/longs/LongSet;clear()V"), slice = @Slice(
+                    from = @At(value = "FIELD", target = "Llitematica/schematic/placement/SchematicPlacementManager;chunksToUnload:Lit/unimi/dsi/fastutil/longs/LongSet;", ordinal = 0),
+                    to = @At(value = "FIELD", target = "Llitematica/schematic/placement/SchematicPlacementManager;chunksToRebuild:Lit/unimi/dsi/fastutil/longs/LongSet;", ordinal = 0)),
             remap = false, require = 0, allow = 1)
-    private void kisdetweaks$retainDeferredUnloads(Set<?> pending) {
+    private void kisdetweaks$retainDeferredUnloads(LongSet pending) {
         if (kisdetweaks$budgetedUnload) {
             kisdetweaks$rebuildAfterUnload = true;
         } else {
@@ -85,7 +91,7 @@ public abstract class MixinLitematicaPlacementQueue {
         }
     }
 
-    @ModifyConstant(method = "processQueuedChunks", constant = @Constant(longValue = 45000000L),
+    @ModifyConstant(method = "processQueuedChunks", constant = @Constant(longValue = 50000000L),
             remap = false, require = 0, allow = 1)
     private long kisdetweaks$placementBudget(long originalNanos) {
         if (!Configs.Optimizations.ENABLED.getBooleanValue()) return originalNanos;
@@ -101,10 +107,10 @@ public abstract class MixinLitematicaPlacementQueue {
 
         long now = System.nanoTime();
         if (kisdetweaks$adaptiveBudget == 0) {
-            Minecraft mc = Minecraft.getMinecraft();
-            FrameTimer timer = mc.getFrameTimer();
+            Minecraft mc = Minecraft.getInstance();
+            FrameTimeLogger timer = mc.getFrameTimeLogger();
             long recentFrame = kisdetweaks$recentFrameCost(timer);
-            long target = 1000000000L / Math.max(1, Math.min(60, mc.getLimitFramerate()));
+            long target = 1000000000L / Math.max(1, Math.min(60, mc.getMaxFramerate()));
             long ceiling = (millis == 0 ? 8 : millis) * 1000000L;
             kisdetweaks$adaptiveBudget = Math.min(ceiling, Math.max(2000000L, target - recentFrame));
             kisdetweaks$adaptiveStarted = now;
@@ -115,9 +121,9 @@ public abstract class MixinLitematicaPlacementQueue {
     }
 
     @Unique
-    private static long kisdetweaks$recentFrameCost(FrameTimer timer) {
-        long[] frames = timer.getFrames();
-        int next = timer.getIndex();
+    private static long kisdetweaks$recentFrameCost(FrameTimeLogger timer) {
+        long[] frames = timer.getFrameTimes();
+        int next = timer.getEndTime();
         long cost = 0;
         for (int offset = 1; offset <= 4; offset++) {
             cost = Math.max(cost, frames[Math.floorMod(next - offset, frames.length)]);

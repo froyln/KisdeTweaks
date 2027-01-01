@@ -1,15 +1,14 @@
 package xyz.kisde.kisdetweaks.util;
 
 import com.google.gson.JsonElement;
-import fi.dy.masa.malilib.util.data.json.JsonUtils;
-import net.minecraft.block.BlockAir;
+import net.minecraft.block.AirBlock;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
-import net.minecraft.client.settings.GameSettings;
-import net.minecraft.network.play.client.CPacketPlayer;
-import net.minecraft.util.EnumHand;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.options.GameOptions;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.InteractionHand;
 import org.lwjgl.opengl.Display;
 import paulscode.sound.SoundSystemConfig;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
@@ -19,31 +18,32 @@ import xyz.kisde.kisdetweaks.mixins.Accessors.MinecraftAccessor;
 import xyz.kisde.kisdetweaks.mixins.Accessors.SoundHandlerAccessor;
 
 import java.nio.file.Path;
+import malilib.util.data.json.JsonUtils;
 
 public class RandomUtils {
     //for some simple methods that does not deserve its own class
-    public static final Minecraft mc = Minecraft.getMinecraft();
+    public static final Minecraft mc = Minecraft.getInstance();
 
     public static void changeTitle(String title) {
         Display.setTitle(title);
     }
 
     public static void swapMainHand() {
-        mc.gameSettings.setOptionValue(GameSettings.Options.MAIN_HAND, 1);
+        mc.options.set(GameOptions.Option.MAIN_HAND, 1);
     }
 
     public static void swapBlock() {
-        EntityPlayerSP playerSP = mc.player;
+        LocalClientPlayerEntity playerSP = mc.player;
 
-        RayTraceResult target = mc.objectMouseOver;
+        HitResult target = mc.crosshairTarget;
         if (playerSP != null && playerSP.isCreative() && mc.world != null
-                && mc.playerController != null && target != null && target.typeOfHit == RayTraceResult.Type.BLOCK) {
-            BlockPos pos = target.getBlockPos();
+                && mc.interactionManager != null && target != null && target.type == HitResult.Type.BLOCK) {
+            BlockPos pos = target.getPos();
 
-            if (!(mc.world.getBlockState(pos).getBlock() instanceof BlockAir)) {
+            if (!(mc.world.getBlockState(pos).getBlock() instanceof AirBlock)) {
                 //mc.playerController.clickBlock(pos, mc.objectMouseOver.sideHit);
-                ((MinecraftAccessor) mc).invokeClickMouse();
-                mc.playerController.processRightClickBlock(playerSP, mc.world, pos, target.sideHit, target.hitVec, EnumHand.MAIN_HAND);
+                ((MinecraftAccessor) mc).invokeDoAttack();
+                mc.interactionManager.useBlock(playerSP, mc.world, pos, target.face, target.facePos, InteractionHand.MAIN_HAND);
             }
         }
     }
@@ -53,13 +53,13 @@ public class RandomUtils {
         if (inGame && clock && TweaksToggle.QUICK_BLOCK_SWAP.getBooleanValue()) {
             if (MouseInputHandlerImpl.isRightPressed && MouseInputHandlerImpl.isLeftPressed) {
 
-                EntityPlayerSP playerSP = mc.player;
+                LocalClientPlayerEntity playerSP = mc.player;
 
                 if (playerSP.isCreative()) {
-                    BlockPos pos = mc.objectMouseOver.getBlockPos();
+                    BlockPos pos = mc.crosshairTarget.getPos();
 
-                    if (!(mc.world.getBlockState(pos).getBlock() instanceof BlockAir)) {
-                        mc.playerController.processRightClickBlock(playerSP, mc.world, pos, mc.objectMouseOver.sideHit, mc.objectMouseOver.hitVec, EnumHand.MAIN_HAND);
+                    if (!(mc.world.getBlockState(pos).getBlock() instanceof AirBlock)) {
+                        mc.interactionManager.useBlock(playerSP, mc.world, pos, mc.crosshairTarget.face, mc.crosshairTarget.facePos, InteractionHand.MAIN_HAND);
 
                         MouseInputHandlerImpl.isRightPressed = false;
                         MouseInputHandlerImpl.isLeftPressed = false;
@@ -70,16 +70,16 @@ public class RandomUtils {
     }
 
     public static void toggleElytraFlying() {
-        EntityPlayerSP playerSP = mc.player;
+        LocalClientPlayerEntity playerSP = mc.player;
         if (playerSP == null) return;
-        ((EntityAccessor) playerSP).invokeSetFlag(7, !playerSP.isElytraFlying());
+        ((EntityAccessor) playerSP).invokeSetFlag(7, !playerSP.isFallFlying());
     }
 
     public static void cancelPlayerFall(Minecraft minecraft, boolean inGame, boolean clock) {
-        EntityPlayerSP playerSP = Minecraft.getMinecraft().player;
+        LocalClientPlayerEntity playerSP = Minecraft.getInstance().player;
 
-        if (inGame && clock && playerSP != null && TweaksToggle.NO_FALL.getBooleanValue() && playerSP.fallDistance > 2F && !playerSP.isElytraFlying()) {
-            playerSP.connection.sendPacket(new CPacketPlayer(true));
+        if (inGame && clock && playerSP != null && TweaksToggle.NO_FALL.getBooleanValue() && playerSP.fallDistance > 2F && !playerSP.isFallFlying()) {
+            playerSP.networkHandler.sendPacket(new PlayerMoveC2SPacket(true));
         }
     }
 
@@ -94,11 +94,11 @@ public class RandomUtils {
         if (isInit) {
             return;
         }
-        ((SoundHandlerAccessor) Minecraft.getMinecraft().getSoundHandler()).getsSndManager().reloadSoundSystem();
+        ((SoundHandlerAccessor) Minecraft.getInstance().getSoundManager()).getsSndManager().reload();
     }
 
     public static boolean readTweakValueFromConfig(String tweakName) {
-        Path cfgDir = Minecraft.getMinecraft().gameDir.toPath();
+        Path cfgDir = Minecraft.getInstance().gameDir.toPath();
         JsonElement json = JsonUtils.parseJsonFile(cfgDir.resolve("liteconfig/common/kisdetweaks.json"));
         boolean value = false;
 

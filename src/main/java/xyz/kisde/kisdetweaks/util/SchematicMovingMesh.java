@@ -4,11 +4,11 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.client.renderer.chunk.CompiledChunk;
-import net.minecraft.client.renderer.chunk.RenderChunk;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.client.renderer.vertex.VertexBuffer;
-import net.minecraft.util.BlockRenderLayer;
+import net.minecraft.client.render.block.BlockLayer;
+import net.minecraft.client.render.vertex.DefaultVertexFormat;
+import net.minecraft.client.render.vertex.VertexBuffer;
+import net.minecraft.client.render.world.CompiledChunk;
+import net.minecraft.client.render.world.RenderChunk;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import org.lwjgl.opengl.GL11;
@@ -30,22 +30,22 @@ public final class SchematicMovingMesh implements AutoCloseable {
         try {
             Class<?> overlayType = null;
             for (RenderChunk chunk : visible) {
-                if (!columns.contains(new ChunkPos(chunk.getPosition()))) continue;
+                if (!columns.contains(new ChunkPos(chunk.getOrigin()))) continue;
                 CompiledChunk compiled = (CompiledChunk) chunk.getClass().getMethod("getChunkRenderData").invoke(chunk);
-                if (compiled == CompiledChunk.DUMMY) continue;
+                if (compiled == CompiledChunk.UNCOMPILED) continue;
                 if (complete == null) {
-                    for (BlockRenderLayer layer : BlockRenderLayer.values()) {
-                        if (compiled.isLayerEmpty(layer)) continue;
-                        VertexBuffer buffer = chunk.getVertexBufferByLayer(layer.ordinal());
-                        if (!(buffer instanceof VertexBufferAccessor) || !DefaultVertexFormats.BLOCK.equals(
+                    for (BlockLayer layer : BlockLayer.values()) {
+                        if (compiled.hasBlock(layer)) continue;
+                        VertexBuffer buffer = chunk.getBuffer(layer.ordinal());
+                        if (!(buffer instanceof VertexBufferAccessor) || !DefaultVertexFormat.BLOCK.equals(
                                 ((VertexBufferAccessor) buffer).kisdetweaks$getVertexFormat())) return null;
-                        sourceParts.add(new Part(chunk.getPosition().toImmutable(), layer, buffer));
+                        sourceParts.add(new Part(chunk.getOrigin().immutable(), layer, buffer));
                         sources.add(buffer);
                     }
                 }
                 if (!(Boolean) compiled.getClass().getMethod("isOverlayEmpty").invoke(compiled)) {
                     if (overlayType == null) {
-                        overlayType = Class.forName("fi.dy.masa.litematica.render.schematic.RenderChunkSchematicVbo$OverlayRenderType",
+                        overlayType = Class.forName("litematica.render.schematic.RenderChunkSchematicVbo$OverlayRenderType",
                                 false, chunk.getClass().getClassLoader());
                     }
                     Method isEmpty = compiled.getClass().getMethod("isOverlayTypeEmpty", overlayType);
@@ -54,11 +54,11 @@ public final class SchematicMovingMesh implements AutoCloseable {
                     for (Object type : overlayType.getEnumConstants()) {
                         if ((Boolean) isEmpty.invoke(compiled, type)) continue;
                         VertexBuffer buffer = (VertexBuffer) getBuffer.invoke(chunk, type);
-                        if (!(buffer instanceof VertexBufferAccessor) || !DefaultVertexFormats.POSITION_COLOR.equals(
+                        if (!(buffer instanceof VertexBufferAccessor) || !DefaultVertexFormat.POSITION_COLOR.equals(
                                 ((VertexBufferAccessor) buffer).kisdetweaks$getVertexFormat())) return null;
                         int mode = (Integer) getMode.invoke(type);
                         if (mode != GL11.GL_LINES && mode != GL11.GL_QUADS) return null;
-                        sourceParts.add(new Part(chunk.getPosition().toImmutable(), null, buffer, mode));
+                        sourceParts.add(new Part(chunk.getOrigin().immutable(), null, buffer, mode));
                         sources.add(buffer);
                     }
                 }
@@ -86,7 +86,7 @@ public final class SchematicMovingMesh implements AutoCloseable {
     }
 
     public static SchematicMovingMesh own(List<Part> parts) {
-        return new SchematicMovingMesh(parts, () -> parts.forEach(part -> part.buffer.deleteGlBuffers()));
+        return new SchematicMovingMesh(parts, () -> parts.forEach(part -> part.buffer.delete()));
     }
 
     @Override
@@ -96,15 +96,15 @@ public final class SchematicMovingMesh implements AutoCloseable {
 
     public static final class Part {
         public final BlockPos origin;
-        public final BlockRenderLayer layer;
+        public final BlockLayer layer;
         public final VertexBuffer buffer;
         public final int mode;
 
-        Part(BlockPos origin, BlockRenderLayer layer, VertexBuffer buffer) {
+        Part(BlockPos origin, BlockLayer layer, VertexBuffer buffer) {
             this(origin, layer, buffer, GL11.GL_QUADS);
         }
 
-        private Part(BlockPos origin, BlockRenderLayer layer, VertexBuffer buffer, int mode) {
+        private Part(BlockPos origin, BlockLayer layer, VertexBuffer buffer, int mode) {
             this.mode = mode;
             this.origin = origin;
             this.layer = layer;

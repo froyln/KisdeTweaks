@@ -1,9 +1,6 @@
 package xyz.kisde.kisdetweaks.input;
 
 import com.google.common.collect.ImmutableList;
-import fi.dy.masa.malilib.input.Hotkey;
-import fi.dy.masa.malilib.input.HotkeyCategory;
-import fi.dy.masa.malilib.input.HotkeyProvider;
 import xyz.kisde.kisdetweaks.Reference;
 import xyz.kisde.kisdetweaks.config.Configs;
 import xyz.kisde.kisdetweaks.config.DisableToggle;
@@ -12,6 +9,9 @@ import xyz.kisde.kisdetweaks.config.TweaksToggle;
 
 import java.sql.Ref;
 import java.util.List;
+import malilib.input.Hotkey;
+import malilib.input.HotkeyCategory;
+import malilib.input.HotkeyProvider;
 
 public class KisdeTweaksHotkeyProvider implements HotkeyProvider {
     public static final KisdeTweaksHotkeyProvider INSTANCE = new KisdeTweaksHotkeyProvider();

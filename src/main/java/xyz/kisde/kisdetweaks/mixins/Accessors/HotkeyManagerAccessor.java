@@ -1,8 +1,8 @@
 package xyz.kisde.kisdetweaks.mixins.Accessors;
 
 import java.util.ArrayList;
-import fi.dy.masa.malilib.input.HotkeyManagerImpl;
-import fi.dy.masa.malilib.input.KeyBind;
+import malilib.input.HotkeyManagerImpl;
+import malilib.input.KeyBind;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;

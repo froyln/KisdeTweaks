@@ -1,18 +1,18 @@
 package xyz.kisde.kisdetweaks.util;
 
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.inventory.Container;
-import net.minecraft.inventory.InventoryCrafting;
+import net.minecraft.crafting.CraftingManager;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.inventory.CraftingInventory;
+import net.minecraft.inventory.menu.InventoryMenu;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.world.World;
 
 import java.util.Arrays;
 
 public interface StoredCraftingRecipe {
-    Container PREVIEW_CONTAINER = new Container() {
+    InventoryMenu PREVIEW_CONTAINER = new InventoryMenu() {
         @Override
-        public boolean canInteractWith(EntityPlayer player) {
+        public boolean isValid(PlayerEntity player) {
             return false;
         }
     };
@@ -39,22 +39,22 @@ public interface StoredCraftingRecipe {
         }
         if (count == 0) return source;
 
-        InventoryCrafting grid = new InventoryCrafting(PREVIEW_CONTAINER, 2, 2);
+        CraftingInventory grid = new CraftingInventory(PREVIEW_CONTAINER, 2, 2);
         if (right - left < 2 && bottom - top < 2) {
             for (int y = top; y <= bottom; y++) {
                 for (int x = left; x <= right; x++) {
-                    grid.setInventorySlotContents((y - top) * 2 + x - left, source[y * 3 + x]);
+                    grid.setItem((y - top) * 2 + x - left, source[y * 3 + x]);
                 }
             }
-            if (ItemStack.areItemStacksEqual(getResult(), CraftingManager.findMatchingResult(grid, world))) {
+            if (ItemStack.matches(getResult(), CraftingManager.getResult(grid, world))) {
                 ItemStack[] shaped = new ItemStack[4];
-                for (int i = 0; i < shaped.length; i++) shaped[i] = grid.getStackInSlot(i);
+                for (int i = 0; i < shaped.length; i++) shaped[i] = grid.getItem(i);
                 return shaped;
             }
         }
 
-        for (int i = 0; i < packed.length; i++) grid.setInventorySlotContents(i, packed[i]);
-        return ItemStack.areItemStacksEqual(getResult(), CraftingManager.findMatchingResult(grid, world))
+        for (int i = 0; i < packed.length; i++) grid.setItem(i, packed[i]);
+        return ItemStack.matches(getResult(), CraftingManager.getResult(grid, world))
                 ? packed : source;
     }
 }

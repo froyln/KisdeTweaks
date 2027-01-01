@@ -1,7 +1,7 @@
 package xyz.kisde.kisdetweaks.mixins.Tweaks.betterF3nCycle;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -11,13 +11,13 @@ import xyz.kisde.kisdetweaks.config.TweaksToggle;
 @Mixin(Minecraft.class)
 public abstract class MixinMinecraft {
     @Redirect(
-            method = "processKeyF3",
+            method = "handleDebugKey",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/entity/EntityPlayerSP;isSpectator()Z"
+                    target = "Lnet/minecraft/client/entity/living/player/LocalClientPlayerEntity;isSpectator()Z"
             )
     )
-    private boolean notJustSpector(EntityPlayerSP instance) {
+    private boolean notJustSpector(LocalClientPlayerEntity instance) {
         if (TweaksToggle.BETTER_F3N_CYCLE.getBooleanValue()) {
             return true;
         } else {

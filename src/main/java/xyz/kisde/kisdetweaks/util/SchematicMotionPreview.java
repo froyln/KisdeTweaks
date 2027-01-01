@@ -1,6 +1,5 @@
 package xyz.kisde.kisdetweaks.util;
 
-import fi.dy.masa.malilib.overlay.message.MessageDispatcher;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -8,14 +7,15 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
-import net.minecraft.client.multiplayer.WorldClient;
-import net.minecraft.client.renderer.chunk.RenderChunk;
-import net.minecraft.client.renderer.culling.ICamera;
-import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.math.AxisAlignedBB;
+import malilib.overlay.message.MessageDispatcher;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.client.render.Culler;
+import net.minecraft.client.render.block.entity.BlockEntityRenderDispatcher;
+import net.minecraft.client.render.world.RenderChunk;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.ChunkPos;
 import xyz.kisde.kisdetweaks.LiteModKisdeTweaks;
 import xyz.kisde.kisdetweaks.config.Configs.Optimizations;
@@ -25,8 +25,8 @@ public final class SchematicMotionPreview {
     private static final SchematicMeshHandoff HANDOFF = new SchematicMeshHandoff();
     private static final long BYTE_BUDGET = 32L * 1024 * 1024;
     private static List<RenderChunk> visible = Collections.emptyList();
-    private static WorldClient sourceWorld;
-    private static List<TileEntity> blockEntities = Collections.emptyList();
+    private static ClientWorld sourceWorld;
+    private static List<BlockEntity> blockEntities = Collections.emptyList();
     private static SchematicMovingMesh mesh;
     private static boolean completeMesh;
     private static Object placement;
@@ -38,7 +38,7 @@ public final class SchematicMotionPreview {
     private static volatile boolean settling;
     private static boolean captureFailed;
     private static SchematicPreviewRange range;
-    private static ICamera frustum;
+    private static Culler frustum;
 
     private SchematicMotionPreview() {}
 
@@ -46,7 +46,7 @@ public final class SchematicMotionPreview {
         return Optimizations.isEnabled(Optimizations.LITEMATICA_SMOOTH_MOVING);
     }
 
-    public static void publish(WorldClient world, List<RenderChunk> visibleChunks) {
+    public static void publish(ClientWorld world, List<RenderChunk> visibleChunks) {
         sourceWorld = world;
         visible = visibleChunks;
     }
@@ -65,7 +65,7 @@ public final class SchematicMotionPreview {
         }
     }
 
-    public static void setFrustum(ICamera current) {
+    public static void setFrustum(Culler current) {
         frustum = current;
     }
 
@@ -74,29 +74,29 @@ public final class SchematicMotionPreview {
         double x = origin.getX() + translation.offsetX();
         double y = origin.getY() + translation.offsetY();
         double z = origin.getZ() + translation.offsetZ();
-        return frustum.isBoundingBoxInFrustum(new AxisAlignedBB(x - 1, y - 1, z - 1, x + 17, y + 17, z + 17));
+        return frustum.isVisible(new Box(x - 1, y - 1, z - 1, x + 17, y + 17, z + 17));
     }
 
     public static boolean defers(RenderChunk chunk) {
         if (move == null) return false;
-        ChunkPos column = new ChunkPos(chunk.getPosition());
+        ChunkPos column = new ChunkPos(chunk.getOrigin());
         return replaces(column) && (!settling || worldWorkPending != null && worldWorkPending.test(column));
     }
 
     public static boolean queuesImmediate(RenderChunk chunk) {
-        return move != null && replaces(new ChunkPos(chunk.getPosition()));
+        return move != null && replaces(new ChunkPos(chunk.getOrigin()));
     }
 
     public static void expect(RenderChunk chunk) {
-        HANDOFF.expect(chunk.getPosition());
+        HANDOFF.expect(chunk.getOrigin());
     }
 
     public static void scheduled(RenderChunk chunk, Object task) {
-        if (settling && queuesImmediate(chunk)) HANDOFF.scheduled(chunk.getPosition(), task);
+        if (settling && queuesImmediate(chunk)) HANDOFF.scheduled(chunk.getOrigin(), task);
     }
 
     public static void uploaded(RenderChunk chunk, Object task) {
-        if (settling) HANDOFF.uploaded(chunk.getPosition(), task);
+        if (settling) HANDOFF.uploaded(chunk.getOrigin(), task);
     }
 
     public static void finishFrame(BooleanSupplier hasPendingRenderChunks) {
@@ -143,19 +143,19 @@ public final class SchematicMotionPreview {
         }
     }
 
-    private static List<TileEntity> captureBlockEntities(Set<ChunkPos> columns, Predicate<ChunkPos> pending) {
+    private static List<BlockEntity> captureBlockEntities(Set<ChunkPos> columns, Predicate<ChunkPos> pending) {
         if (sourceWorld == null || SchematicRenderMemory.isLow()) return Collections.emptyList();
-        List<TileEntity> sources = new ArrayList<>();
+        List<BlockEntity> sources = new ArrayList<>();
         Set<BlockPos> sections = new HashSet<>();
         for (RenderChunk section : visible) {
-            BlockPos origin = section.getPosition();
+            BlockPos origin = section.getOrigin();
             ChunkPos column = new ChunkPos(origin);
             if (!columns.contains(column) || pending.test(column) || !range.intersectsSection(origin)
-                    || !sourceWorld.isBlockLoaded(origin, false) || !sections.add(origin.toImmutable())) continue;
-            for (TileEntity tile : sourceWorld.getChunk(origin).getTileEntityMap().values()) {
+                    || !sourceWorld.isChunkLoaded(origin, false) || !sections.add(origin.immutable())) continue;
+            for (BlockEntity tile : sourceWorld.getChunk(origin).getBlockEntities().values()) {
                 BlockPos pos = tile.getPos();
-                if (pos.getY() >> 4 == origin.getY() >> 4 && range.includes(pos) && !tile.isInvalid()
-                        && TileEntityRendererDispatcher.instance.getRenderer(tile) != null) {
+                if (pos.getY() >> 4 == origin.getY() >> 4 && range.includes(pos) && !tile.isRemoved()
+                        && BlockEntityRenderDispatcher.INSTANCE.getRenderer(tile) != null) {
                     // shortcut: cap synchronous snapshot work, stage incrementally if larger previews need it.
                     if (sources.size() == 256) return Collections.emptyList();
                     sources.add(tile);
@@ -164,17 +164,17 @@ public final class SchematicMotionPreview {
         }
         if (sources.isEmpty()) return Collections.emptyList();
         try {
-            WorldClient snapshot = SchematicPreviewWorld.create(sourceWorld);
-            List<TileEntity> copies = new ArrayList<>(sources.size());
+            ClientWorld snapshot = SchematicPreviewWorld.create(sourceWorld);
+            List<BlockEntity> copies = new ArrayList<>(sources.size());
             Set<ChunkPos> loaded = new HashSet<>();
-            for (TileEntity tile : sources) {
+            for (BlockEntity tile : sources) {
                 BlockPos pos = tile.getPos();
                 ChunkPos column = new ChunkPos(pos);
-                if (loaded.add(column)) snapshot.getChunkProvider().loadChunk(column.x, column.z);
+                if (loaded.add(column)) snapshot.getChunkSource().loadChunk(column.x, column.z);
                 snapshot.getChunk(pos).setBlockState(pos, sourceWorld.getBlockState(pos));
-                TileEntity copy = TileEntity.create(snapshot, tile.writeToNBT(new NBTTagCompound()));
+                BlockEntity copy = BlockEntity.fromNbt(snapshot, tile.writeNbt(new NbtCompound()));
                 if (copy != null) {
-                    snapshot.setTileEntity(pos, copy);
+                    snapshot.setBlockEntity(pos, copy);
                     copies.add(copy);
                 }
             }
@@ -226,7 +226,7 @@ public final class SchematicMotionPreview {
                 && (worldWorkPending == null || !worldWorkPending.test(column));
     }
 
-    public static List<TileEntity> blockEntities() {
+    public static List<BlockEntity> blockEntities() {
         return blockEntities;
     }
 

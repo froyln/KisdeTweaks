@@ -2,9 +2,9 @@ package xyz.kisde.kisdetweaks.util;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtList;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -18,33 +18,33 @@ public final class InventoryProfiles {
     private static boolean loaded, failed;
     public static final int[] GEAR_SLOTS = {36,37,38,39,40,41,42,43,44,5,6,7,8,45};
     private InventoryProfiles() {}
-    private static File file() { return new File(Minecraft.getMinecraft().gameDir, "config/kisdetweaks-inventory.dat"); }
+    private static File file() { return new File(Minecraft.getInstance().gameDir, "config/kisdetweaks-inventory.dat"); }
     private static void load() {
         if (loaded) return;
         loaded = true;
         if (!file().isFile()) return;
         try {
-            NBTTagCompound root = CompressedStreamTools.read(file());
-            if (root == null || root.getInteger("Version") != 1) throw new IllegalStateException("Unknown inventory data version");
-            if (!root.hasKey("Locked", 11) || !root.hasKey("Profiles", 9)) {
+            NbtCompound root = NbtIo.read(file());
+            if (root == null || root.getInt("Version") != 1) throw new IllegalStateException("Unknown inventory data version");
+            if (!root.contains("Locked", 11) || !root.contains("Profiles", 9)) {
                 throw new IllegalStateException("Invalid inventory data");
             }
             for (int index : root.getIntArray("Locked")) {
                 if (index < 0 || index >= 41) throw new IllegalStateException("Invalid locked slot");
                 LOCKED.add(index);
             }
-            NBTTagList profiles = (NBTTagList) root.getTag("Profiles");
-            if (profiles.tagCount() > 0 && profiles.getTagType() != 10) {
+            NbtList profiles = (NbtList) root.get("Profiles");
+            if (profiles.size() > 0 && profiles.getElementType() != 10) {
                 throw new IllegalStateException("Invalid profile list");
             }
-            if (profiles.tagCount() > 64) throw new IllegalStateException("Too many profiles");
-            for (int i = 0; i < profiles.tagCount(); i++) {
-                NBTTagCompound tag = profiles.getCompoundTagAt(i);
+            if (profiles.size() > 64) throw new IllegalStateException("Too many profiles");
+            for (int i = 0; i < profiles.size(); i++) {
+                NbtCompound tag = profiles.getCompound(i);
                 String name = tag.getString("Name");
-                NBTTagList items = tag.getTagList("Items", 10);
-                if (name.isEmpty() || name.length() > 64 || PROFILES.containsKey(name) || items.tagCount() != GEAR_SLOTS.length) throw new IllegalStateException("Invalid profile");
+                NbtList items = tag.getList("Items", 10);
+                if (name.isEmpty() || name.length() > 64 || PROFILES.containsKey(name) || items.size() != GEAR_SLOTS.length) throw new IllegalStateException("Invalid profile");
                 List<ItemStack> gear = new ArrayList<>();
-                for (int j = 0; j < items.tagCount(); j++) gear.add(new ItemStack(items.getCompoundTagAt(j)));
+                for (int j = 0; j < items.size(); j++) gear.add(new ItemStack(items.getCompound(j)));
                 PROFILES.put(name, gear);
             }
         } catch (Exception e) {
@@ -78,11 +78,11 @@ public final class InventoryProfiles {
     public static void save(String name) {
         load();
         name = name.trim();
-        Minecraft mc = Minecraft.getMinecraft();
+        Minecraft mc = Minecraft.getInstance();
         if (failed || mc.player == null || name.isEmpty() || name.length() > 64) return;
         if (!PROFILES.containsKey(name) && PROFILES.size() >= 64) { InventoryManager.message("Maximum 64 profiles"); return; }
         List<ItemStack> gear = new ArrayList<>();
-        for (int slot : GEAR_SLOTS) gear.add(mc.player.inventoryContainer.getSlot(slot).getStack().copy());
+        for (int slot : GEAR_SLOTS) gear.add(mc.player.playerMenu.getSlot(slot).getItem().copy());
         List<ItemStack> previous = PROFILES.put(name, gear);
         if (write()) InventoryManager.message("Saved gear profile: " + name);
         else if (previous == null) PROFILES.remove(name);
@@ -100,23 +100,23 @@ public final class InventoryProfiles {
     private static boolean write() {
         if (failed) return false;
         try {
-            NBTTagCompound root = new NBTTagCompound();
-            root.setInteger("Version", 1);
-            root.setIntArray("Locked", LOCKED.stream().mapToInt(Integer::intValue).sorted().toArray());
-            NBTTagList profiles = new NBTTagList();
+            NbtCompound root = new NbtCompound();
+            root.putInt("Version", 1);
+            root.putIntArray("Locked", LOCKED.stream().mapToInt(Integer::intValue).sorted().toArray());
+            NbtList profiles = new NbtList();
             for (Map.Entry<String,List<ItemStack>> entry : PROFILES.entrySet()) {
-                NBTTagCompound tag = new NBTTagCompound();
-                tag.setString("Name", entry.getKey());
-                NBTTagList items = new NBTTagList();
-                for (ItemStack stack : entry.getValue()) items.appendTag(stack.writeToNBT(new NBTTagCompound()));
-                tag.setTag("Items", items);
-                profiles.appendTag(tag);
+                NbtCompound tag = new NbtCompound();
+                tag.putString("Name", entry.getKey());
+                NbtList items = new NbtList();
+                for (ItemStack stack : entry.getValue()) items.addElement(stack.writeNbt(new NbtCompound()));
+                tag.put("Items", items);
+                profiles.addElement(tag);
             }
-            root.setTag("Profiles", profiles);
+            root.put("Profiles", profiles);
             File target = file(), parent = target.getParentFile();
             if (!parent.isDirectory() && !parent.mkdirs()) throw new IllegalStateException("Cannot create config directory");
             File temp = new File(parent, target.getName() + ".tmp");
-            CompressedStreamTools.write(root, temp);
+            NbtIo.write(root, temp);
             if (target.isFile()) Files.copy(target.toPath(), new File(parent, target.getName()+".bak").toPath(), StandardCopyOption.REPLACE_EXISTING);
             try { Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
             catch (AtomicMoveNotSupportedException e) { Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING); }

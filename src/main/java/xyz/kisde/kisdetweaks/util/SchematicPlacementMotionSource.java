@@ -14,7 +14,7 @@ public interface SchematicPlacementMotionSource {
     boolean kisdetweaks$isTouchedSection(BlockPos origin);
 
     interface Origin {
-        BlockPos getOrigin();
-        Set<ChunkPos> getTouchedChunks();
+        BlockPos kisdetweaks$origin();
+        Set<ChunkPos> kisdetweaks$touchedChunks();
     }
 }

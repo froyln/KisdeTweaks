@@ -10,11 +10,11 @@ public final class SchematicMeshHandoff {
     private boolean uploaded;
 
     public synchronized void expect(BlockPos position) {
-        pending.putIfAbsent(position.toImmutable(), null);
+        pending.putIfAbsent(position.immutable(), null);
     }
 
     public synchronized void scheduled(BlockPos position, Object task) {
-        pending.put(position.toImmutable(), task);
+        pending.put(position.immutable(), task);
     }
 
     public synchronized void uploaded(BlockPos position, Object task) {

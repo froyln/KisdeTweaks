@@ -1,14 +1,14 @@
 package xyz.kisde.kisdetweaks.util;
 
+import net.minecraft.block.Blocks;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.ScaledResolution;
-import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.renderer.RenderHelper;
-import net.minecraft.init.Blocks;
-import net.minecraft.init.SoundEvents;
+import net.minecraft.client.gui.GuiElement;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GLX;
+import net.minecraft.client.render.platform.Lighting;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.NonNullList;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.DefaultedList;
 import net.minecraft.world.World;
 import xyz.kisde.kisdetweaks.config.Configs;
 import xyz.kisde.kisdetweaks.config.TweaksToggle;
@@ -34,25 +34,25 @@ public final class DurabilityViewer {
     }
 
     public static void render() {
-        Minecraft mc = Minecraft.getMinecraft();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.world == null) {
             if (lastWorld != null) clear();
             return;
         }
-        if (!TweaksToggle.DURABILITY_VIEWER.getBooleanValue() || mc.player == null || mc.currentScreen != null) return;
+        if (!TweaksToggle.DURABILITY_VIEWER.getBooleanValue() || mc.player == null || mc.screen != null) return;
         if (lastWorld != mc.world) {
             clear();
             lastWorld = mc.world;
         }
 
         List<ItemStack> items = new ArrayList<>();
-        items.add(mc.player.getHeldItemMainhand());
-        items.add(mc.player.getHeldItemOffhand());
-        items.addAll(mc.player.inventory.armorInventory);
+        items.add(mc.player.getItemInMainHand());
+        items.add(mc.player.getItemInOffHand());
+        items.addAll(mc.player.inventory.armor);
         int warningIndex = 0;
         ItemStack damagedItem = ItemStack.EMPTY;
         for (ItemStack stack : items) {
-            if (!stack.isEmpty() && stack.isItemStackDamageable()) {
+            if (!stack.isEmpty() && stack.isDamageable()) {
                 if (updateWarning(stack, warningIndex) && damagedItem.isEmpty()) damagedItem = stack;
             } else LAST_STACKS[warningIndex] = ItemStack.EMPTY;
             warningIndex++;
@@ -67,37 +67,37 @@ public final class DurabilityViewer {
             }
         }
 
-        ScaledResolution resolution = new ScaledResolution(mc);
+        Window resolution = new Window(mc);
         drawHud(mc, false);
         if (!warningStack.isEmpty() && System.currentTimeMillis() - warningTime < 1200L) renderWarning(mc, resolution);
         else warningStack = ItemStack.EMPTY;
     }
 
     public static int[] renderPreview() {
-        return drawHud(Minecraft.getMinecraft(), true);
+        return drawHud(Minecraft.getInstance(), true);
     }
 
     private static int[] drawHud(Minecraft mc, boolean preview) {
         List<ItemStack> items = new ArrayList<>();
         if (mc.player != null) {
-            items.add(mc.player.getHeldItemMainhand());
-            items.add(mc.player.getHeldItemOffhand());
-            items.addAll(mc.player.inventory.armorInventory);
+            items.add(mc.player.getItemInMainHand());
+            items.add(mc.player.getItemInOffHand());
+            items.addAll(mc.player.inventory.armor);
         }
-        ScaledResolution resolution = new ScaledResolution(mc);
+        Window resolution = new Window(mc);
         String corner = Configs.Generic.DURABILITY_HUD_CORNER.getValue().getName();
         boolean left = corner.endsWith("left");
         boolean top = corner.startsWith("top");
         int xOffset = Configs.Generic.DURABILITY_HUD_X_OFFSET.getIntegerValue();
         int yOffset = Configs.Generic.DURABILITY_HUD_Y_OFFSET.getIntegerValue();
-        int edgeX = left ? 6 + xOffset : resolution.getScaledWidth() - 6 - xOffset;
-        int y = top ? 6 + yOffset : resolution.getScaledHeight() - 24 - yOffset;
+        int edgeX = left ? 6 + xOffset : resolution.getWidth() - 6 - xOffset;
+        int y = top ? 6 + yOffset : resolution.getHeight() - 24 - yOffset;
         if (top) y += 18;
         List<Row> rows = new ArrayList<>();
         for (ItemStack stack : items) {
-            if (stack.isEmpty() || !stack.isItemStackDamageable()) continue;
+            if (stack.isEmpty() || !stack.isDamageable()) continue;
             int maxDamage = stack.getMaxDamage();
-            int damage = stack.getItemDamage();
+            int damage = stack.getDamage();
             int remaining = Math.max(0, maxDamage - damage);
             double percent = maxDamage == 0 ? 100 : remaining * 100.0 / maxDamage;
             if (percent > Configs.Generic.DURABILITY_HIDE_OVER_PERCENT.getIntegerValue()) continue;
@@ -112,33 +112,33 @@ public final class DurabilityViewer {
         if (Configs.Generic.DURABILITY_SHOW_EMPTY.getBooleanValue()) {
             int emptySlots = 0;
             if (mc.player != null) {
-                NonNullList<ItemStack> inventory = mc.player.inventory.mainInventory;
+                DefaultedList<ItemStack> inventory = mc.player.inventory.items;
                 for (ItemStack stack : inventory) if (stack.isEmpty()) emptySlots++;
             }
             rows.add(new Row(new ItemStack(Blocks.CHEST), Integer.toString(emptySlots), 0xFFFFFFFF));
         }
         if (preview && rows.isEmpty()) {
-            rows.add(new Row(new ItemStack(net.minecraft.init.Items.IRON_PICKAXE), "100%", 0xFF55FF55));
+            rows.add(new Row(new ItemStack(net.minecraft.item.Items.IRON_PICKAXE), "100%", 0xFF55FF55));
         }
         int rowWidth = 0;
-        for (Row row : rows) rowWidth = Math.max(rowWidth, 18 + mc.fontRenderer.getStringWidth(row.value));
+        for (Row row : rows) rowWidth = Math.max(rowWidth, 18 + mc.textRenderer.getWidth(row.value));
         int firstY = y + (top ? 18 : -18);
         int span = Math.max(0, rows.size() - 1) * 18;
-        int x = Math.max(2, Math.min(left ? edgeX : edgeX - rowWidth, resolution.getScaledWidth() - rowWidth - 2));
-        int start = Math.max(2, Math.min(top ? firstY : firstY - span, resolution.getScaledHeight() - span - 18));
+        int x = Math.max(2, Math.min(left ? edgeX : edgeX - rowWidth, resolution.getWidth() - rowWidth - 2));
+        int start = Math.max(2, Math.min(top ? firstY : firstY - span, resolution.getHeight() - span - 18));
         edgeX = left ? x : x + rowWidth;
         y = top ? start : start + span;
         int[] bounds = {x, start, x + rowWidth, start + span + 16};
-        RenderHelper.enableGUIStandardItemLighting();
-        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0F, 240.0F);
+        Lighting.turnOnGui();
+        GLX.multiTexCoord2f(GLX.GL_TEXTURE1, 240.0F, 240.0F);
         for (Row row : rows) {
             int iconX = left ? edgeX : edgeX - 16;
-            mc.getRenderItem().renderItemAndEffectIntoGUI(row.stack, iconX, y);
-            int textX = left ? edgeX + 18 : edgeX - 18 - mc.fontRenderer.getStringWidth(row.value);
-            mc.fontRenderer.drawStringWithShadow(row.value, textX, y + 4, row.color);
+            mc.getItemRenderer().renderGuiItem(row.stack, iconX, y);
+            int textX = left ? edgeX + 18 : edgeX - 18 - mc.textRenderer.getWidth(row.value);
+            mc.textRenderer.drawWithShadow(row.value, textX, y + 4, row.color);
             y += top ? 18 : -18;
         }
-        RenderHelper.disableStandardItemLighting();
+        Lighting.turnOff();
         return bounds;
     }
 
@@ -155,10 +155,10 @@ public final class DurabilityViewer {
     }
 
     private static boolean updateWarning(ItemStack stack, int slot) {
-        int remaining = Math.max(0, stack.getMaxDamage() - stack.getItemDamage());
+        int remaining = Math.max(0, stack.getMaxDamage() - stack.getDamage());
         ItemStack previous = LAST_STACKS[slot];
         boolean sameItem = !previous.isEmpty() && previous.getItem() == stack.getItem()
-                && ItemStack.areItemStackTagsEqual(previous, stack);
+                && ItemStack.matchesNbt(previous, stack);
         boolean crossed = sameItem && remaining < LAST_REMAINING[slot]
                 && remaining <= Configs.Generic.DURABILITY_WARNING_AMOUNT.getIntegerValue()
                 && remaining * 100.0 / stack.getMaxDamage() <= Configs.Generic.DURABILITY_WARNING_PERCENT.getIntegerValue();
@@ -167,12 +167,12 @@ public final class DurabilityViewer {
         return crossed;
     }
 
-    private static void renderWarning(Minecraft mc, ScaledResolution resolution) {
-        String label = net.minecraft.client.resources.I18n.format("kisdetweaks.message.low_durability");
-        int x = (resolution.getScaledWidth() - 110) / 2;
-        int y = resolution.getScaledHeight() / 2 - 20;
-        Gui.drawRect(x, y, x + 110, y + 32, 0xC0000000);
-        mc.getRenderItem().renderItemAndEffectIntoGUI(warningStack, x + 5, y + 7);
-        mc.fontRenderer.drawStringWithShadow(label, x + 26, y + 11, 0xFFFF5555);
+    private static void renderWarning(Minecraft mc, Window resolution) {
+        String label = net.minecraft.client.resource.language.I18n.translate("kisdetweaks.message.low_durability");
+        int x = (resolution.getWidth() - 110) / 2;
+        int y = resolution.getHeight() / 2 - 20;
+        GuiElement.fill(x, y, x + 110, y + 32, 0xC0000000);
+        mc.getItemRenderer().renderGuiItem(warningStack, x + 5, y + 7);
+        mc.textRenderer.drawWithShadow(label, x + 26, y + 11, 0xFFFF5555);
     }
 }

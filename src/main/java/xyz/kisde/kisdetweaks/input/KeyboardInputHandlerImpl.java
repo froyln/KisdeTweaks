@@ -1,6 +1,6 @@
 package xyz.kisde.kisdetweaks.input;
 
-import fi.dy.masa.malilib.input.KeyboardInputHandler;
+import malilib.input.KeyboardInputHandler;
 
 public class KeyboardInputHandlerImpl implements KeyboardInputHandler {
     public static final KeyboardInputHandlerImpl INSTANCE = new KeyboardInputHandlerImpl();

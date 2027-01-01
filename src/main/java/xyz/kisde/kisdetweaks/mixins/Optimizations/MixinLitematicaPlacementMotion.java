@@ -1,9 +1,10 @@
 package xyz.kisde.kisdetweaks.mixins.Optimizations;
 
-import fi.dy.masa.malilib.util.position.SubChunkPos;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import malilib.util.position.ChunkSectionPos;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import org.spongepowered.asm.mixin.Final;
@@ -21,12 +22,12 @@ import xyz.kisde.kisdetweaks.util.SchematicPlacementMotion;
 import xyz.kisde.kisdetweaks.util.SchematicPlacementMotionSource;
 
 @Pseudo
-@Mixin(targets = "fi.dy.masa.litematica.schematic.placement.SchematicPlacementManager", remap = false)
+@Mixin(targets = "litematica.schematic.placement.SchematicPlacementManager", remap = false)
 public abstract class MixinLitematicaPlacementMotion implements SchematicPlacementMotionSource {
     @Shadow(remap = false) @Final private Set<Object> allVisibleSchematicPlacements;
-    @Shadow(remap = false) public abstract Set<SubChunkPos> getAllTouchedSubChunks();
-    @Shadow(remap = false) @Final private Set<ChunkPos> chunksToRebuild;
-    @Shadow(remap = false) @Final private Set<ChunkPos> chunksToUnload;
+    @Shadow(remap = false) public abstract Set<ChunkSectionPos> getAllTouchedSubChunks();
+    @Shadow(remap = false) @Final private LongSet chunksToRebuild;
+    @Shadow(remap = false) @Final private LongSet chunksToUnload;
     @Unique private SchematicPlacementMotion kisdetweaks$motion;
     @Unique private Object kisdetweaks$translationPlacement;
     @Unique private BlockPos kisdetweaks$translationOrigin;
@@ -42,7 +43,7 @@ public abstract class MixinLitematicaPlacementMotion implements SchematicPlaceme
         try {
             Object selected = getClass().getMethod("getSelectedSchematicPlacement").invoke(this);
             if (!(selected instanceof Origin) || !allVisibleSchematicPlacements.contains(selected)) return null;
-            Set<ChunkPos> columns = ((Origin) selected).getTouchedChunks();
+            Set<ChunkPos> columns = ((Origin) selected).kisdetweaks$touchedChunks();
             if (!SchematicPlacementMotion.hasExclusiveColumns(columns, columns, kisdetweaks$otherColumns(selected))) return null;
             return selected;
         } catch (ReflectiveOperationException e) {
@@ -52,16 +53,17 @@ public abstract class MixinLitematicaPlacementMotion implements SchematicPlaceme
 
     @Override
     public boolean kisdetweaks$isColumnPending(ChunkPos column) {
-        return chunksToRebuild.contains(column) || chunksToUnload.contains(column);
+        long key = ChunkPos.toLong(column.x, column.z);
+        return chunksToRebuild.contains(key) || chunksToUnload.contains(key);
     }
 
     @Override
     public boolean kisdetweaks$isTouchedSection(BlockPos origin) {
-        return getAllTouchedSubChunks().contains(new SubChunkPos(origin.getX() >> 4, origin.getY() >> 4, origin.getZ() >> 4));
+        return getAllTouchedSubChunks().contains(new ChunkSectionPos(origin.getX() >> 4, origin.getY() >> 4, origin.getZ() >> 4));
     }
 
     @Inject(method = "setOrigin", at = @At(value = "INVOKE",
-            target = "Lfi/dy/masa/litematica/schematic/placement/SchematicPlacementManager;onPrePlacementChange(Lfi/dy/masa/litematica/schematic/placement/SchematicPlacement;)V"),
+            target = "Llitematica/schematic/placement/SchematicPlacementManager;onPrePlacementChange(Llitematica/schematic/placement/SchematicPlacement;)V"),
             remap = false, require = 0)
     private void kisdetweaks$captureOrigin(@Coerce Object placement, BlockPos requested, CallbackInfo ci) {
         if (!SchematicMotionPreview.enabled() || !(placement instanceof Origin)
@@ -75,7 +77,7 @@ public abstract class MixinLitematicaPlacementMotion implements SchematicPlaceme
             kisdetweaks$motion.invalidate();
         }
         Origin origin = (Origin) placement;
-        Set<ChunkPos> source = new HashSet<>(origin.getTouchedChunks());
+        Set<ChunkPos> source = new HashSet<>(origin.kisdetweaks$touchedChunks());
         if (!SchematicPlacementMotion.hasExclusiveColumns(source, source, kisdetweaks$otherColumns(placement))
                 || !SchematicMotionPreview.capture(placement, source, this::kisdetweaks$isColumnPending)) {
             kisdetweaks$invalidateMotion();
@@ -83,7 +85,7 @@ public abstract class MixinLitematicaPlacementMotion implements SchematicPlaceme
         }
         kisdetweaks$trackPlacementMotion();
         kisdetweaks$translationPlacement = placement;
-        kisdetweaks$translationOrigin = origin.getOrigin().toImmutable();
+        kisdetweaks$translationOrigin = origin.kisdetweaks$origin().immutable();
     }
 
     @Inject(method = "setOrigin", at = @At("RETURN"), remap = false, require = 0)
@@ -93,14 +95,14 @@ public abstract class MixinLitematicaPlacementMotion implements SchematicPlaceme
         kisdetweaks$translationOrigin = null;
         kisdetweaks$translationPlacement = null;
         Origin origin = (Origin) placement;
-        Set<ChunkPos> destination = new HashSet<>(origin.getTouchedChunks());
+        Set<ChunkPos> destination = new HashSet<>(origin.kisdetweaks$touchedChunks());
         if (!SchematicPlacementMotion.hasExclusiveColumns(SchematicMotionPreview.affectedColumns(destination),
                 destination, kisdetweaks$otherColumns(placement))) {
             kisdetweaks$invalidateMotion();
             return;
         }
         SchematicMotionPreview.relocated(
-                kisdetweaks$motion.move(placement, oldOrigin, origin.getOrigin(), System.nanoTime()), destination,
+                kisdetweaks$motion.move(placement, oldOrigin, origin.kisdetweaks$origin(), System.nanoTime()), destination,
                 column -> kisdetweaks$isColumnPending(column));
     }
 
@@ -121,7 +123,7 @@ public abstract class MixinLitematicaPlacementMotion implements SchematicPlaceme
     private Set<ChunkPos> kisdetweaks$otherColumns(Object moving) {
         Set<ChunkPos> columns = new HashSet<>();
         for (Object placement : allVisibleSchematicPlacements) {
-            if (placement != moving && placement instanceof Origin) columns.addAll(((Origin) placement).getTouchedChunks());
+            if (placement != moving && placement instanceof Origin) columns.addAll(((Origin) placement).kisdetweaks$touchedChunks());
         }
         return columns;
     }

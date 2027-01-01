@@ -3,7 +3,6 @@
   "plugin": "xyz.kisde.kisdetweaks.util.SchematicMixinCompatibility",
   "package": "xyz.kisde.kisdetweaks.mixins",
   "compatibilityLevel": "JAVA_8",
-  "refmap": "mixins.kisdetweaks.refmap.json",
   "minVersion": "0.7",
   "mixins": [
     "Optimizations.MixinLitematicaRenderGlobal",
@@ -13,6 +12,7 @@
     "Optimizations.MixinLitematicaWorkerRecovery",
     "Optimizations.MixinLitematicaUploadCallback",
     "Accessors.BufferBuilderAccessor",
+    "Accessors.VertexBuilderAccessor",
     "Accessors.VertexBufferAccessor",
     "Optimizations.MixinVertexBufferRevision",
     "Accessors.ChunkRenderContainerAccessor",

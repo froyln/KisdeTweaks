@@ -1,19 +1,19 @@
 package xyz.kisde.kisdetweaks.mixins.Disables.disableRealmButton;
 
-import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.gui.screen.TitleScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.kisde.kisdetweaks.config.DisableToggle;
 
-@Mixin(GuiMainMenu.class)
+@Mixin(TitleScreen.class)
 public abstract class MixinGuiMainMenu {
     @Inject(
-            method = "addSingleplayerMultiplayerButtons",
+            method = "initWidgetsNormal",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiMainMenu;addButton(Lnet/minecraft/client/gui/GuiButton;)Lnet/minecraft/client/gui/GuiButton;"
+                    target = "Lnet/minecraft/client/gui/screen/TitleScreen;addButton(Lnet/minecraft/client/gui/widget/ButtonWidget;)Lnet/minecraft/client/gui/widget/ButtonWidget;"
             ),
             cancellable = true
     )

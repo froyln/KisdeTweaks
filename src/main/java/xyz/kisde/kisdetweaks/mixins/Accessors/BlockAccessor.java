@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(Block.class)
 public interface BlockAccessor {
     @Invoker
-    static void invokeRegisterBlock(int id, String textualID, Block block_) {
+    static void invokeRegister(int id, String textualID, Block block_) {
         throw new AssertionError();
     }
 }
